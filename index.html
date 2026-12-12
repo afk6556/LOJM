@@ -162,12 +162,10 @@ window.addEventListener('resize', resize);
 // ============ МИР ============
 const WORLD = 4000;
 const roads = [];
-// Сеть дорог — сетка с переулками
 for (let i = 0; i < 10; i++) {
   roads.push({ x: 0, y: i*400+200, w: WORLD, h: 80, dir: 'h' });
   roads.push({ x: i*400+200, y: 0, w: 80, h: WORLD, dir: 'v' });
 }
-// Лавовые озёра
 const lava = [];
 for (let i = 0; i < 25; i++) {
   lava.push({
@@ -177,12 +175,10 @@ for (let i = 0; i < 25; i++) {
     phase: Math.random()*Math.PI*2
   });
 }
-// Здания (адские)
 const buildings = [];
 for (let i = 0; i < 60; i++) {
   const x = Math.random()*WORLD;
   const y = Math.random()*WORLD;
-  // не на дорогах
   let onRoad = false;
   for (const r of roads) {
     if (x > r.x-40 && x < r.x+r.w+40 && y > r.y-40 && y < r.y+r.h+40) { onRoad = true; break; }
@@ -259,7 +255,7 @@ let souls = 3;
 let orders = 0;
 let startTime = Date.now();
 let gameTime = 0;
-let state = 'menu'; // menu, playing, over
+let state = 'menu';
 
 function spawnPassengers() {
   while (passengers.length < 5) {
@@ -298,14 +294,13 @@ function getRandomRoadPoint() {
 function tryInteract() {
   if (state !== 'playing') return;
   if (!car.passenger) {
-    // Подобрать
+    // Подобрать — УВЕЛИЧЕННЫЙ РАДИУС
     for (let i = 0; i < passengers.length; i++) {
       const p = passengers[i];
       const d = Math.hypot(p.x - car.x, p.y - car.y);
-      if (d < 50) {
+      if (d < 80) { // БЫЛО 50, СТАЛО 80
         car.passenger = p;
         car.target = getRandomRoadPoint();
-        // не слишком близко
         while (Math.hypot(car.target.x - car.x, car.target.y - car.y) < 600) {
           car.target = getRandomRoadPoint();
         }
@@ -316,10 +311,11 @@ function tryInteract() {
         return;
       }
     }
+    flashMsg('Подъезжай ближе к пассажиру!');
   } else {
     // Высадить
     const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
-    if (d < 60) {
+    if (d < 80) { // БЫЛО 60, СТАЛО 80
       const earned = 50 + Math.floor(Math.random()*100);
       money += earned;
       orders++;
@@ -374,10 +370,6 @@ function beep(freq, dur, delay=0) {
   osc.connect(gain); gain.connect(audioCtx.destination);
   osc.start(t); osc.stop(t+dur);
 }
-function engineSound() {
-  if (!audioCtx) return;
-  // Простой гул мотора через осциллятор
-}
 function honk() {
   initAudio();
   const t = audioCtx.currentTime;
@@ -418,7 +410,6 @@ function updateCar() {
   if (left) car.angle -= turnAmount;
   if (right) car.angle += turnAmount;
 
-  // Целевая скорость по направлению
   const tx = Math.cos(car.angle) * car.speed;
   const ty = Math.sin(car.angle) * car.speed;
 
@@ -429,11 +420,9 @@ function updateCar() {
   car.x += car.vx;
   car.y += car.vy;
 
-  // Границы
   car.x = Math.max(20, Math.min(WORLD-20, car.x));
   car.y = Math.max(20, Math.min(WORLD-20, car.y));
 
-  // Лава — урон
   for (const l of lava) {
     const d = Math.hypot(l.x - car.x, l.y - car.y);
     if (d < l.r - 10) {
@@ -447,7 +436,6 @@ function updateCar() {
         if (souls <= 0) gameOver('Душа сгорела в лаве. Добро пожаловать домой.');
       }
     }
-    // Частицы огня у лавы
     if (Math.random() < 0.3) {
       spawnParticle(
         l.x + (Math.random()-0.5)*l.r,
@@ -457,18 +445,15 @@ function updateCar() {
     }
   }
 
-  // Выхлоп
   if (Math.abs(car.speed) > 0.5 && Math.random() < 0.5) {
     const bx = car.x - Math.cos(car.angle)*22;
     const by = car.y - Math.sin(car.angle)*22;
     spawnParticle(bx, by, 'smoke');
   }
 
-  // Столкновение со зданиями
   for (const b of buildings) {
     if (car.x > b.x - b.w/2 - 15 && car.x < b.x + b.w/2 + 15 &&
         car.y > b.y - b.h/2 - 10 && car.y < b.y + b.h/2 + 10) {
-      // Отталкивание
       const dx = car.x - b.x;
       const dy = car.y - b.y;
       if (Math.abs(dx)/b.w > Math.abs(dy)/b.h) {
@@ -496,29 +481,24 @@ function updateParticles() {
 
 // ============ РЕНДЕР ============
 function drawWorld() {
-  // Фон — адский асфальт
   ctx.fillStyle = '#1a0010';
   ctx.fillRect(0, 0, W, H);
 
-  // Камера
   const cx = car.x - W/2;
   const cy = car.y - H/2;
 
   ctx.save();
   ctx.translate(-cx, -cy);
 
-  // Туман/свечение фона
   const grad = ctx.createRadialGradient(car.x, car.y, 100, car.x, car.y, 800);
   grad.addColorStop(0, 'rgba(80,0,30,0.3)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(cx, cy, W, H);
 
-  // Дороги
   for (const r of roads) {
     ctx.fillStyle = '#2a1520';
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    // Разметка
     ctx.fillStyle = '#ffaa00';
     if (r.dir === 'h') {
       for (let x = r.x; x < r.x+r.w; x += 40) {
@@ -529,7 +509,6 @@ function drawWorld() {
         ctx.fillRect(r.x + r.w/2 - 2, y, 4, 20);
       }
     }
-    // Бордюры
     ctx.fillStyle = '#550022';
     if (r.dir === 'h') {
       ctx.fillRect(r.x, r.y, r.w, 4);
@@ -540,7 +519,6 @@ function drawWorld() {
     }
   }
 
-  // Лава
   const t = Date.now()/1000;
   for (const l of lava) {
     const pulse = Math.sin(t*2 + l.phase)*5;
@@ -555,15 +533,11 @@ function drawWorld() {
     ctx.fill();
   }
 
-  // Здания
   for (const b of buildings) {
-    // Тень
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(b.x - b.w/2 + 5, b.y - b.h/2 + 5, b.w, b.h);
-    // Корпус
     ctx.fillStyle = b.color;
     ctx.fillRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h);
-    // Окна
     ctx.fillStyle = b.neon;
     const cols = Math.floor(b.w / 20);
     const rows = Math.floor(b.h / 20);
@@ -577,7 +551,6 @@ function drawWorld() {
       }
     }
     ctx.globalAlpha = 1;
-    // Неоновая вывеска
     ctx.shadowColor = b.neon;
     ctx.shadowBlur = 15;
     ctx.fillStyle = b.neon;
@@ -585,7 +558,6 @@ function drawWorld() {
     ctx.shadowBlur = 0;
   }
 
-  // Частицы
   for (const p of particles) {
     if (p.type === 'fire') {
       ctx.fillStyle = `rgba(255,${Math.floor(150*p.life)},0,${p.life})`;
@@ -597,58 +569,109 @@ function drawWorld() {
     ctx.fill();
   }
 
-  // Пассажиры
+  // НОВЫЙ КОД: Поиск ближайшего пассажира для стрелки
+  let nearestPassenger = null;
+  let nearestDist = Infinity;
+  if (!car.passenger) {
+    for (const p of passengers) {
+      const d = Math.hypot(p.x - car.x, p.y - car.y);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestPassenger = p;
+      }
+    }
+  }
+
   for (const p of passengers) {
     p.bobPhase += 0.1;
     const bob = Math.sin(p.bobPhase)*2;
-    // Тень
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
     ctx.ellipse(p.x, p.y+10, 10, 4, 0, 0, Math.PI*2);
     ctx.fill();
-    // Тело
     ctx.fillStyle = p.color;
     ctx.shadowColor = p.color;
     ctx.shadowBlur = 10;
     ctx.fillRect(p.x-6, p.y-10+bob, 12, 14);
-    // Голова
     ctx.beginPath();
     ctx.arc(p.x, p.y-14+bob, 6, 0, Math.PI*2);
     ctx.fill();
     ctx.shadowBlur = 0;
-    // Имя
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 11px Courier New';
     ctx.textAlign = 'center';
     ctx.fillText(p.name, p.x, p.y-24+bob);
-    // Маркер "E"
+    
+    // УВЕЛИЧЕННЫЙ МАРКЕР
     const pulse = (Math.sin(t*4)+1)/2;
     ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 20 + pulse*5, 0, Math.PI*2);
+    ctx.arc(p.x, p.y, 30 + pulse*8, 0, Math.PI*2);
     ctx.stroke();
+    
+    // НОВАЯ ПОДСКАЗКА "НАЖМИ E" КОГДА БЛИЗКО
+    const d = Math.hypot(p.x - car.x, p.y - car.y);
+    if (d < 100 && !car.passenger) {
+      ctx.fillStyle = '#ffdd00';
+      ctx.font = 'bold 16px Courier New';
+      ctx.textAlign = 'center';
+      const bounce = Math.sin(t*6)*3;
+      ctx.fillText('⬇ НАЖМИ E ⬇', p.x, p.y - 40 + bounce);
+    }
   }
 
-  // Точка назначения
   if (car.target) {
     const pulse = (Math.sin(t*4)+1)/2;
     ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(car.target.x, car.target.y, 30 + pulse*10, 0, Math.PI*2);
+    ctx.arc(car.target.x, car.target.y, 40 + pulse*10, 0, Math.PI*2);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,221,0,0.2)';
     ctx.beginPath();
-    ctx.arc(car.target.x, car.target.y, 30 + pulse*10, 0, Math.PI*2);
+    ctx.arc(car.target.x, car.target.y, 40 + pulse*10, 0, Math.PI*2);
     ctx.fill();
     ctx.fillStyle = '#ffdd00';
     ctx.font = 'bold 14px Courier New';
     ctx.textAlign = 'center';
-    ctx.fillText('🎯 СЮДА', car.target.x, car.target.y - 40);
+    ctx.fillText('🎯 СЮДА', car.target.x, car.target.y - 50);
+    
+    // ПОДСКАЗКА КОГДА БЛИЗКО К ТОЧКЕ
+    const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
+    if (d < 120) {
+      ctx.fillStyle = '#ffdd00';
+      ctx.font = 'bold 18px Courier New';
+      const bounce = Math.sin(t*6)*3;
+      ctx.fillText('⬇ НАЖМИ E ⬇', car.target.x, car.target.y - 70 + bounce);
+    }
   }
 
-  // Машина
+  // НОВАЯ СТРЕЛКА К БЛИЖАЙШЕМУ ПАССАЖИРУ
+  if (nearestPassenger && nearestDist > 200) {
+    const angle = Math.atan2(nearestPassenger.y - car.y, nearestPassenger.x - car.x);
+    const arrowDist = 150;
+    const ax = car.x + Math.cos(angle) * arrowDist;
+    const ay = car.y + Math.sin(angle) * arrowDist;
+    
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#ffdd00';
+    ctx.beginPath();
+    ctx.moveTo(15, 0);
+    ctx.lineTo(-5, -8);
+    ctx.lineTo(-5, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    
+    ctx.fillStyle = '#ffdd00';
+    ctx.font = 'bold 12px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${Math.floor(nearestDist)}m`, ax, ay - 15);
+  }
+
   drawCar();
 
   ctx.restore();
@@ -659,15 +682,12 @@ function drawCar() {
   ctx.translate(car.x, car.y);
   ctx.rotate(car.angle);
 
-  // Тень
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(-car.w/2+3, -car.h/2+3, car.w, car.h);
 
-  // Кузов — жёлтое такси
   ctx.fillStyle = '#ffcc00';
   ctx.fillRect(-car.w/2, -car.h/2, car.w, car.h);
 
-  // Полоса "ТАКСИ"
   ctx.fillStyle = '#000';
   ctx.fillRect(-car.w/2, -3, car.w, 6);
   ctx.fillStyle = '#ffcc00';
@@ -675,15 +695,12 @@ function drawCar() {
   ctx.textAlign = 'center';
   ctx.fillText('ТАКСИ', 0, 2);
 
-  // Кабина (тёмная)
   ctx.fillStyle = '#222';
   ctx.fillRect(-6, -car.h/2+3, 14, car.h-6);
 
-  // Лобовое стекло
   ctx.fillStyle = '#66ccff';
   ctx.fillRect(6, -car.h/2+4, 3, car.h-8);
 
-  // Фары
   ctx.fillStyle = '#ffffcc';
   ctx.shadowColor = '#ffffcc';
   ctx.shadowBlur = 15;
@@ -691,19 +708,16 @@ function drawCar() {
   ctx.fillRect(car.w/2-3, car.h/2-6, 3, 4);
   ctx.shadowBlur = 0;
 
-  // Задние огни
   ctx.fillStyle = '#ff0033';
   ctx.fillRect(-car.w/2, -car.h/2+2, 2, 4);
   ctx.fillRect(-car.w/2, car.h/2-6, 2, 4);
 
-  // Колёса
   ctx.fillStyle = '#000';
   ctx.fillRect(-car.w/2+4, -car.h/2-2, 8, 3);
   ctx.fillRect(-car.w/2+4, car.h/2-1, 8, 3);
   ctx.fillRect(car.w/2-12, -car.h/2-2, 8, 3);
   ctx.fillRect(car.w/2-12, car.h/2-1, 8, 3);
 
-  // Шашечки
   ctx.fillStyle = '#000';
   for (let i = 0; i < 4; i++) {
     ctx.fillRect(-car.w/2+2+i*10, -car.h/2, 5, 2);
@@ -712,7 +726,6 @@ function drawCar() {
 
   ctx.restore();
 
-  // Свет фар (конус)
   if (car.headlight) {
     ctx.save();
     ctx.translate(car.x, car.y);
@@ -737,34 +750,28 @@ function drawMinimap() {
   mctx.fillRect(0, 0, 180, 180);
   const scale = 180 / WORLD;
 
-  // Дороги
   mctx.fillStyle = '#3a1525';
   for (const r of roads) {
     mctx.fillRect(r.x*scale, r.y*scale, r.w*scale, r.h*scale);
   }
-  // Лава
   mctx.fillStyle = '#ff4400';
   for (const l of lava) {
     mctx.beginPath();
     mctx.arc(l.x*scale, l.y*scale, l.r*scale, 0, Math.PI*2);
     mctx.fill();
   }
-  // Пассажиры
   mctx.fillStyle = '#ffdd00';
   for (const p of passengers) {
     mctx.fillRect(p.x*scale-2, p.y*scale-2, 4, 4);
   }
-  // Цель
   if (car.target) {
     mctx.fillStyle = '#00ff88';
     mctx.fillRect(car.target.x*scale-3, car.target.y*scale-3, 6, 6);
   }
-  // Игрок
   mctx.fillStyle = '#ff3355';
   mctx.beginPath();
   mctx.arc(car.x*scale, car.y*scale, 4, 0, Math.PI*2);
   mctx.fill();
-  // Рамка видимости
   mctx.strokeStyle = '#ff3355';
   mctx.lineWidth = 1;
   mctx.strokeRect((car.x-W/2)*scale, (car.y-H/2)*scale, W*scale, H*scale);
@@ -780,7 +787,6 @@ function drawUI() {
   document.getElementById('rep').textContent = reps[Math.min(Math.floor(orders/2), reps.length-1)];
 }
 
-// ============ ИГРОВОЙ ЦИКЛ ============
 function loop() {
   if (state === 'playing') {
     updateCar();
