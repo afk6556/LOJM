@@ -1,887 +1,823 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Monopoly ONLINE | Два игрока на расстоянии</title>
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-        }
-        body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            background: radial-gradient(circle at 10% 30%, #0a0f1e, #03060c);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-        .game-container {
-            max-width: 1300px;
-            width: 100%;
-            background: rgba(15, 25, 45, 0.7);
-            backdrop-filter: blur(12px);
-            border-radius: 48px;
-            border: 1px solid #0ff;
-            box-shadow: 0 0 30px rgba(0,255,255,0.2);
-            padding: 20px;
-        }
-        .join-panel {
-            text-align: center;
-            padding: 20px;
-        }
-        .join-panel input, .join-panel button {
-            padding: 12px 24px;
-            font-size: 1.2rem;
-            margin: 10px;
-            border-radius: 60px;
-            border: none;
-            background: #1e2a3a;
-            color: cyan;
-            font-weight: bold;
-        }
-        .join-panel button {
-            background: cyan;
-            color: black;
-            cursor: pointer;
-        }
-        .players-panel {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-        .player-card {
-            flex: 1;
-            background: #0a1425;
-            border-radius: 32px;
-            padding: 16px;
-            border: 1px solid #0ff;
-        }
-        .player-card.active {
-            border-color: yellow;
-            box-shadow: 0 0 15px yellow;
-        }
-        .money {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: gold;
-        }
-        .props-list {
-            font-size: 0.7rem;
-            max-height: 70px;
-            overflow-y: auto;
-            background: #00000088;
-            border-radius: 20px;
-            padding: 6px;
-        }
-        .board {
-            background: #031020;
-            border-radius: 32px;
-            padding: 16px;
-            margin: 20px 0;
-        }
-        .cells-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
-        }
-        .cell {
-            background: #11213a;
-            border-radius: 20px;
-            padding: 8px 4px;
-            text-align: center;
-            font-size: 0.7rem;
-            font-weight: bold;
-            border: 1px solid cyan;
-            position: relative;
-            min-height: 100px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .cell-name {
-            background: #00adb5;
-            border-radius: 30px;
-            padding: 2px;
-            font-size: 0.65rem;
-        }
-        .owner {
-            font-size: 0.55rem;
-            background: #2f4858;
-            border-radius: 20px;
-            margin-top: 4px;
-        }
-        .improvement {
-            font-size: 0.55rem;
-            background: black;
-            border-radius: 20px;
-            padding: 2px;
-        }
-        .pawns {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 6px;
-        }
-        .pawn {
-            width: 24px;
-            height: 24px;
-            border-radius: 30px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-        }
-        .pawn-p0 { background: #ff4d6d; color: white; }
-        .pawn-p1 { background: #4d9de0; color: white; }
-        .controls {
-            display: flex;
-            gap: 12px;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 20px;
-        }
-        button {
-            background: linear-gradient(135deg, #1f2b3c, #121b2a);
-            border: none;
-            color: cyan;
-            font-weight: bold;
-            padding: 10px 24px;
-            border-radius: 60px;
-            cursor: pointer;
-            font-size: 1rem;
-        }
-        button:active { transform: scale(0.97); }
-        .dice-area {
-            background: black;
-            padding: 8px 24px;
-            border-radius: 60px;
-            font-size: 2rem;
-            letter-spacing: 8px;
-        }
-        .msg {
-            background: #0a1122dd;
-            border-radius: 40px;
-            padding: 12px;
-            margin-top: 20px;
-            text-align: center;
-            color: #aaf0ff;
-        }
-        .modal {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.85);
-            backdrop-filter: blur(8px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .modal-card {
-            background: #111c2f;
-            border-radius: 32px;
-            padding: 24px;
-            max-width: 400px;
-            width: 90%;
-            border: 2px solid cyan;
-        }
-        .bid-input {
-            font-size: 1.2rem;
-            padding: 8px;
-            border-radius: 40px;
-            width: 140px;
-            text-align: center;
-            margin: 10px;
-        }
-        .flex { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
-        @media (max-width: 700px) {
-            .cells-grid { gap: 4px; }
-            .cell { min-height: 80px; }
-            button { padding: 6px 12px; font-size: 0.8rem; }
-        }
-    </style>
+<meta charset="UTF-8">
+<title>🚕 ТАКСИ В АДУ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0005;
+    overflow: hidden;
+    font-family: 'Courier New', monospace;
+    color: #ff3355;
+    user-select: none;
+  }
+  canvas { display: block; cursor: crosshair; }
+  #ui {
+    position: fixed; top: 10px; left: 10px;
+    background: rgba(10,0,5,0.85);
+    border: 2px solid #ff3355;
+    padding: 12px 16px;
+    border-radius: 4px;
+    box-shadow: 0 0 20px #ff3355;
+    font-size: 14px;
+    min-width: 260px;
+    text-shadow: 0 0 5px #ff3355;
+  }
+  #ui h1 { font-size: 18px; margin-bottom: 8px; color: #ffaa00; text-shadow: 0 0 10px #ff6600; }
+  #ui .row { display: flex; justify-content: space-between; margin: 4px 0; }
+  #ui .label { color: #ff7799; }
+  #ui .value { color: #ffdd00; font-weight: bold; }
+  #task {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(10,0,5,0.9);
+    border: 2px solid #ffaa00;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 16px;
+    text-align: center;
+    box-shadow: 0 0 20px #ffaa00;
+    max-width: 600px;
+  }
+  #task .name { color: #ffdd00; font-weight: bold; font-size: 18px; }
+  #task .phrase { color: #ff99aa; font-style: italic; margin-top: 4px; }
+  #controls {
+    position: fixed; top: 10px; right: 10px;
+    background: rgba(10,0,5,0.85);
+    border: 2px solid #ff3355;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  #controls b { color: #ffaa00; }
+  #minimap {
+    position: fixed; bottom: 20px; right: 20px;
+    border: 2px solid #ff3355;
+    box-shadow: 0 0 15px #ff3355;
+    background: #1a0010;
+  }
+  #start, #gameover {
+    position: fixed; inset: 0;
+    background: rgba(10,0,5,0.95);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  #start h1, #gameover h1 {
+    font-size: 64px;
+    color: #ff3355;
+    text-shadow: 0 0 20px #ff3355, 0 0 40px #ff6600;
+    margin-bottom: 20px;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  #start p, #gameover p {
+    font-size: 18px; color: #ffaa00; margin: 8px 0;
+    max-width: 600px; text-align: center;
+  }
+  button {
+    margin-top: 20px;
+    padding: 14px 40px;
+    font-size: 20px;
+    background: #ff3355;
+    color: #0a0005;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px #ff3355;
+    transition: all 0.2s;
+  }
+  button:hover {
+    background: #ffaa00;
+    box-shadow: 0 0 30px #ffaa00;
+    transform: scale(1.05);
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-<div class="game-container" id="app">
-    <div id="joinScreen" class="join-panel">
-        <h2 style="color:cyan">🎲 Монополия ONLINE</h2>
-        <input type="text" id="roomIdInput" placeholder="ID комнаты" value="game123">
-        <button id="joinBtn">🔗 Подключиться</button>
-        <div id="joinStatus" style="margin-top:20px;color:yellow"></div>
-    </div>
-    <div id="gameScreen" style="display:none">
-        <div class="players-panel">
-            <div class="player-card" id="player0Card">
-                <div>🔴 Игрок 1</div>
-                <div class="money" id="money0">1500</div>
-                <div class="props-list" id="props0"></div>
-            </div>
-            <div class="player-card" id="player1Card">
-                <div>🔵 Игрок 2</div>
-                <div class="money" id="money1">1500</div>
-                <div class="props-list" id="props1"></div>
-            </div>
-        </div>
-        <div class="board">
-            <div class="cells-grid" id="boardGrid"></div>
-        </div>
-        <div class="controls">
-            <div class="dice-area"><span id="dice1">⚀</span> + <span id="dice2">⚀</span></div>
-            <button id="rollBtn" disabled>🎲 БРОСИТЬ</button>
-            <button id="endTurnBtn" disabled>➡️ ЗАВЕРШИТЬ ХОД</button>
-            <button id="tradeBtn">🤝 ТОРГИ</button>
-            <button id="upgradeBtn">🏗️ УЛУЧШИТЬ</button>
-            <button id="resetBtn" style="background:#8b0000">🔄 НОВАЯ ИГРА</button>
-        </div>
-        <div class="msg" id="msgArea"></div>
-    </div>
+
+<div id="start">
+  <h1>🚕 ТАКСИ В АДУ 🔥</h1>
+  <p>Ты — Витёк, таксист-покойник. Откатай 10 смен, чтобы искупить грехи.</p>
+  <p>Подбирай грешников, вези куда просят, не врежься в лаву.</p>
+  <p style="color:#ff3355;">Бензин — слёзы. Оплата — монетки Харона. Бензобак — твоя душа.</p>
+  <button onclick="startGame()">ПОГНАЛИ, БРАТАН</button>
+</div>
+
+<div id="gameover" class="hidden">
+  <h1 id="goTitle">КОНЕЦ СМЕНЫ</h1>
+  <p id="goText"></p>
+  <p id="goStats"></p>
+  <button onclick="location.reload()">ЕЩЁ СМЕНУ</button>
+</div>
+
+<canvas id="game"></canvas>
+<canvas id="minimap" width="180" height="180"></canvas>
+
+<div id="ui">
+  <h1>🔥 ВИТЁК ТАКСИ 🔥</h1>
+  <div class="row"><span class="label">💰 Монеты:</span><span class="value" id="money">0</span></div>
+  <div class="row"><span class="label">👻 Души:</span><span class="value" id="souls">3</span></div>
+  <div class="row"><span class="label">📦 Заказ:</span><span class="value" id="order">0/10</span></div>
+  <div class="row"><span class="label">⏱ Смена:</span><span class="value" id="time">0:00</span></div>
+  <div class="row"><span class="label">⭐ Репутация:</span><span class="value" id="rep">АДский таксист</span></div>
+</div>
+
+<div id="controls">
+  <b>WASD / Стрелки</b> — руль<br>
+  <b>SPACE</b> — ручник (занос)<br>
+  <b>E</b> — взять / высадить<br>
+  <b>R</b> — радио (переключить)<br>
+  <b>H</b> — гудок
+</div>
+
+<div id="task">
+  <div class="name" id="taskName">Ищем клиента...</div>
+  <div class="phrase" id="taskPhrase">Нажми R чтобы включить радио</div>
 </div>
 
 <script>
-    // ---------- 🔥 ВСТАВЬТЕ ВАШ КОНФИГ FIREBASE ЗДЕСЬ ----------
-    const firebaseConfig = {
-  apiKey: "AIzaSyDf1n0iqO5hwPcGuRsNva-9D2bu2Hfmti8",
-  authDomain: "ghgk-f87eb.firebaseapp.com",
-  databaseURL: "https://ghgk-f87eb-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "ghgk-f87eb",
-  storageBucket: "ghgk-f87eb.firebasestorage.app",
-  messagingSenderId: "959499372689",
-  appId: "1:959499372689:web:c8a34b55d9f59d9c0e5730"
+// ============ НАСТРОЙКИ ============
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const mini = document.getElementById('minimap');
+const mctx = mini.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ============ МИР ============
+const WORLD = 4000;
+const roads = [];
+// Сеть дорог — сетка с переулками
+for (let i = 0; i < 10; i++) {
+  roads.push({ x: 0, y: i*400+200, w: WORLD, h: 80, dir: 'h' });
+  roads.push({ x: i*400+200, y: 0, w: 80, h: WORLD, dir: 'v' });
+}
+// Лавовые озёра
+const lava = [];
+for (let i = 0; i < 25; i++) {
+  lava.push({
+    x: Math.random()*WORLD,
+    y: Math.random()*WORLD,
+    r: 60 + Math.random()*100,
+    phase: Math.random()*Math.PI*2
+  });
+}
+// Здания (адские)
+const buildings = [];
+for (let i = 0; i < 60; i++) {
+  const x = Math.random()*WORLD;
+  const y = Math.random()*WORLD;
+  // не на дорогах
+  let onRoad = false;
+  for (const r of roads) {
+    if (x > r.x-40 && x < r.x+r.w+40 && y > r.y-40 && y < r.y+r.h+40) { onRoad = true; break; }
+  }
+  if (!onRoad) {
+    buildings.push({
+      x, y,
+      w: 80 + Math.random()*120,
+      h: 80 + Math.random()*120,
+      color: ['#3a0015','#2a0020','#450025','#1a0030'][Math.floor(Math.random()*4)],
+      windows: Math.floor(Math.random()*8)+2,
+      neon: ['#ff3355','#ffaa00','#ff6600','#aa00ff'][Math.floor(Math.random()*4)]
+    });
+  }
+}
+
+// ============ ИГРОК ============
+const car = {
+  x: 2000, y: 2000,
+  angle: 0,
+  speed: 0,
+  vx: 0, vy: 0,
+  w: 44, h: 22,
+  maxSpeed: 5,
+  accel: 0.12,
+  turn: 0.045,
+  handbrake: false,
+  passenger: null,
+  target: null,
+  headlight: true
 };
-    // ---------------------------------------------------------
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+// ============ ВВОД ============
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key.toLowerCase() === 'e') tryInteract();
+  if (e.key.toLowerCase() === 'r') nextRadio();
+  if (e.key.toLowerCase() === 'h') honk();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-    // ---------- Игровые данные ----------
-    const BOARD_DATA = [
-        { id:0, name:"СТАРТ", type:"start", price:0, rent:0, color:"gold" },
-        { id:1, name:"Медитерраней", type:"property", price:60, rentBase:4, color:"#bc9a6c", group:"brown", houseCost:50, improvements:0 },
-        { id:2, name:"ОБЩ. КАЗНА", type:"chest", price:0 },
-        { id:3, name:"Балтик авеню", type:"property", price:60, rentBase:4, color:"#bc9a6c", group:"brown", houseCost:50, improvements:0 },
-        { id:4, name:"НАЛОГ $200", type:"tax", price:0, rent:200 },
-        { id:5, name:"Чикаго ж/д", type:"railroad", price:200, rent:25, group:"rail" },
-        { id:6, name:"Ориентал ав.", type:"property", price:100, rentBase:6, color:"#5dade2", group:"lightblue", houseCost:50, improvements:0 },
-        { id:7, name:"ШАНС", type:"chance", price:0 },
-        { id:8, name:"Вермонт ав.", type:"property", price:100, rentBase:6, color:"#5dade2", group:"lightblue", houseCost:50, improvements:0 },
-        { id:9, name:"Коннектикут", type:"property", price:120, rentBase:8, color:"#5dade2", group:"lightblue", houseCost:50, improvements:0 },
-        { id:10, name:"ТЮРЬМА", type:"jail", price:0 },
-        { id:11, name:"Сент-Чарльз", type:"property", price:140, rentBase:10, color:"#f5b7b1", group:"pink", houseCost:100, improvements:0 },
-        { id:12, name:"ЭЛЕКТРОКОМП.", type:"utility", price:150, rentMulti:4, group:"util" },
-        { id:13, name:"Стейтс ав.", type:"property", price:140, rentBase:10, color:"#f5b7b1", group:"pink", houseCost:100, improvements:0 },
-        { id:14, name:"Вирджиния ав.", type:"property", price:160, rentBase:12, color:"#f5b7b1", group:"pink", houseCost:100, improvements:0 },
-        { id:15, name:"Пенсильвания ж/д", type:"railroad", price:200, rent:25, group:"rail" },
-        { id:16, name:"Сент-Джеймс", type:"property", price:180, rentBase:14, color:"#f9e79f", group:"orange", houseCost:100, improvements:0 },
-        { id:17, name:"ОБЩ. КАЗНА", type:"chest", price:0 },
-        { id:18, name:"Теннесси ав.", type:"property", price:180, rentBase:14, color:"#f9e79f", group:"orange", houseCost:100, improvements:0 },
-        { id:19, name:"НЬЮ-ЙОРК ав.", type:"property", price:200, rentBase:16, color:"#f9e79f", group:"orange", houseCost:100, improvements:0 }
-    ];
+// ============ ЧАСТИЦЫ ============
+const particles = [];
+function spawnParticle(x, y, type) {
+  particles.push({
+    x, y,
+    vx: (Math.random()-0.5)*2,
+    vy: (Math.random()-0.5)*2 - (type==='fire'?1:0),
+    life: 1,
+    decay: 0.02 + Math.random()*0.02,
+    size: 2 + Math.random()*3,
+    type
+  });
+}
 
-    const RENT_PROGRESSION = {
-        "brown": [4, 20, 60, 180, 500, 700],
-        "lightblue": [6, 30, 90, 270, 800, 1000],
-        "pink": [10, 50, 150, 450, 1200, 1500],
-        "orange": [14, 70, 200, 550, 1500, 1800]
-    };
+// ============ ПАССАЖИРЫ ============
+const NAMES = [
+  { name: 'Черт Вася', phrase: 'На работу, а то котлы стынут!', color: '#ff3355' },
+  { name: 'Грешник Петя', phrase: 'В бар, где я душу оставил...', color: '#aa00ff' },
+  { name: 'Свекровь Зина', phrase: 'К дочке, и побыстрее, нахал!', color: '#ff66aa' },
+  { name: 'Иуда Искариот', phrase: 'На выход. Но не спрашивай куда.', color: '#ffdd00' },
+  { name: 'Бывший начальник', phrase: 'В офис! Там меня ждут с вилами!', color: '#ffaa00' },
+  { name: 'Бабка-гадалка', phrase: 'Вижу... вижу... пробку впереди...', color: '#66ffaa' },
+  { name: 'Рокер-металлист', phrase: 'На кладбище, братан. Живьём.', color: '#ffffff' },
+  { name: 'Кот Баюн', phrase: 'Мяу. В центр. И без разговоров.', color: '#ff9900' },
+  { name: 'Депутат Адов', phrase: 'Мигалку включи, или пожалеешь!', color: '#00ffff' },
+  { name: 'Бухгалтер Люцифера', phrase: 'В налоговую. Сводку сдать.', color: '#ff00ff' }
+];
 
-    function getInitialState() {
-        return {
-            boardData: BOARD_DATA,
-            players: [
-                { id:0, name:"Игрок 1", money:1500, pos:0, inJail:false, jailTurns:0, properties:[], icon:"🔴" },
-                { id:1, name:"Игрок 2", money:1500, pos:0, inJail:false, jailTurns:0, properties:[], icon:"🔵" }
-            ],
-            cellOwner: new Array(BOARD_DATA.length).fill(-1),
-            currentPlayer: 0,
-            gameActive: true,
-            justRolled: false,
-            dice1: 1, dice2: 1, diceSum: 2,
-            doublesCount: 0,
-            waitingAuction: false,
-            auction: null,
-            timestamp: Date.now()
-        };
-    }
+let passengers = [];
+let money = 0;
+let souls = 3;
+let orders = 0;
+let startTime = Date.now();
+let gameTime = 0;
+let state = 'menu'; // menu, playing, over
 
-    let currentRoomRef = null;
-    let myPlayerId = null; // 0 или 1
-    let localState = null;
-    let listenersAttached = false;
-    let isMyTurn = false;
-    let rollBlocked = false;
+function spawnPassengers() {
+  while (passengers.length < 5) {
+    const n = NAMES[Math.floor(Math.random()*NAMES.length)];
+    let x, y, tries = 0;
+    do {
+      x = Math.random()*WORLD;
+      y = Math.random()*WORLD;
+      tries++;
+    } while (!isOnRoad(x, y) && tries < 50);
+    if (!isOnRoad(x, y)) continue;
+    passengers.push({
+      x, y,
+      ...n,
+      bobPhase: Math.random()*Math.PI*2
+    });
+  }
+}
 
-    // DOM элементы
-    const joinScreen = document.getElementById('joinScreen');
-    const gameScreen = document.getElementById('gameScreen');
-    const joinBtn = document.getElementById('joinBtn');
-    const roomIdInput = document.getElementById('roomIdInput');
-    const joinStatus = document.getElementById('joinStatus');
-    const rollBtn = document.getElementById('rollBtn');
-    const endTurnBtn = document.getElementById('endTurnBtn');
-    const tradeBtn = document.getElementById('tradeBtn');
-    const upgradeBtn = document.getElementById('upgradeBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const msgArea = document.getElementById('msgArea');
+function isOnRoad(x, y) {
+  for (const r of roads) {
+    if (x > r.x && x < r.x+r.w && y > r.y && y < r.y+r.h) return true;
+  }
+  return false;
+}
 
-    function showMsg(msg, isErr=false) {
-        msgArea.innerHTML = isErr ? `⚠️ ${msg}` : `✨ ${msg}`;
-        msgArea.style.borderLeftColor = isErr ? "#ff5555" : "#0ff";
-        setTimeout(() => {
-            if (msgArea.innerHTML === `✨ ${msg}` || msgArea.innerHTML === `⚠️ ${msg}`)
-                msgArea.innerHTML = "👉 Ожидание действий...";
-        }, 3000);
-    }
+function getRandomRoadPoint() {
+  const r = roads[Math.floor(Math.random()*roads.length)];
+  return {
+    x: r.x + Math.random()*r.w,
+    y: r.y + Math.random()*r.h
+  };
+}
 
-    // Получение аренды
-    function getRent(cell, playerIdx, diceSum) {
-        let owner = localState.cellOwner[cell.id];
-        if (owner === -1 || owner === playerIdx) return 0;
-        if (cell.type === "property") {
-            let level = cell.improvements || 0;
-            let prog = RENT_PROGRESSION[cell.group];
-            return prog ? prog[level] : cell.rentBase;
+// ============ ВЗАИМОДЕЙСТВИЕ ============
+function tryInteract() {
+  if (state !== 'playing') return;
+  if (!car.passenger) {
+    // Подобрать
+    for (let i = 0; i < passengers.length; i++) {
+      const p = passengers[i];
+      const d = Math.hypot(p.x - car.x, p.y - car.y);
+      if (d < 50) {
+        car.passenger = p;
+        car.target = getRandomRoadPoint();
+        // не слишком близко
+        while (Math.hypot(car.target.x - car.x, car.target.y - car.y) < 600) {
+          car.target = getRandomRoadPoint();
         }
-        if (cell.type === "railroad") {
-            let owned = BOARD_DATA.filter(c => c.type==="railroad" && localState.cellOwner[c.id]===owner).length;
-            return {1:25,2:50,3:100,4:200}[owned] || 25;
-        }
-        if (cell.type === "utility") {
-            let owned = BOARD_DATA.filter(c => c.type==="utility" && localState.cellOwner[c.id]===owner).length;
-            let mult = owned===2 ? 10 : 4;
-            return mult * diceSum;
-        }
-        return 0;
+        passengers.splice(i, 1);
+        updateTask();
+        beep(440, 0.1);
+        beep(660, 0.1, 0.1);
+        return;
+      }
     }
-
-    function hasMonopoly(playerId, group) {
-        let groupCells = BOARD_DATA.filter(c => c.type==="property" && c.group === group);
-        return groupCells.length > 0 && groupCells.every(c => localState.cellOwner[c.id] === playerId);
+  } else {
+    // Высадить
+    const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
+    if (d < 60) {
+      const earned = 50 + Math.floor(Math.random()*100);
+      money += earned;
+      orders++;
+      flashMsg(`+${earned} монет Харона!`);
+      car.passenger = null;
+      car.target = null;
+      updateTask();
+      spawnPassengers();
+      beep(880, 0.15);
+      if (orders >= 10) winGame();
+    } else {
+      flashMsg('Далеко от точки!');
+      beep(200, 0.2);
     }
+  }
+}
 
-    // Обновление UI
-    function renderUI() {
-        if (!localState) return;
-        for (let i=0;i<2;i++) {
-            document.getElementById(`money${i}`).innerHTML = localState.players[i].money;
-            let propsStr = localState.players[i].properties.map(pid => {
-                let cell = BOARD_DATA[pid];
-                let lvl = cell.improvements || 0;
-                return `${cell.name.substring(0,6)} ${lvl>0? (lvl===5?"🏨":"🏠".repeat(lvl)):""}`;
-            }).join(", ");
-            document.getElementById(`props${i}`).innerHTML = propsStr || "—";
-            const card = document.getElementById(`player${i}Card`);
-            if (localState.currentPlayer === i) card.classList.add('active');
-            else card.classList.remove('active');
-        }
-        // Поле
-        const grid = document.getElementById('boardGrid');
-        grid.innerHTML = "";
-        BOARD_DATA.forEach((cell, idx) => {
-            const div = document.createElement('div');
-            div.className = 'cell';
-            let owner = localState.cellOwner[idx];
-            let ownerHtml = owner !== -1 ? `<div class="owner">👑 ${localState.players[owner].icon}</div>` : `<div class="owner">🔓</div>`;
-            let imprHtml = "";
-            if (cell.type==="property" && cell.improvements>0) {
-                let lvl = cell.improvements;
-                imprHtml = `<div class="improvement">${lvl===5 ? "🏨" : "🏠".repeat(lvl)}</div>`;
-            }
-            div.innerHTML = `
-                <div class="cell-name">${cell.name.substring(0,10)}</div>
-                ${cell.price>0 ? `<div>💰${cell.price}</div>` : ""}
-                ${ownerHtml}
-                ${imprHtml}
-                <div class="pawns" id="pawns-${idx}"></div>
-            `;
-            grid.appendChild(div);
-        });
-        for (let idx=0; idx<BOARD_DATA.length; idx++) {
-            const container = document.getElementById(`pawns-${idx}`);
-            if (container) {
-                container.innerHTML = "";
-                for (let p=0;p<2;p++) {
-                    if (localState.players[p].pos === idx) {
-                        const pawn = document.createElement('div');
-                        pawn.className = `pawn pawn-p${p}`;
-                        pawn.innerText = p===0?"1":"2";
-                        container.appendChild(pawn);
-                    }
-                }
-            }
-        }
-        document.getElementById('dice1').innerHTML = getDiceSymbol(localState.dice1);
-        document.getElementById('dice2').innerHTML = getDiceSymbol(localState.dice2);
-        // Активный игрок
-        isMyTurn = (myPlayerId === localState.currentPlayer) && localState.gameActive && !localState.waitingAuction;
-        rollBtn.disabled = !(isMyTurn && !localState.justRolled);
-        endTurnBtn.disabled = !(isMyTurn && localState.justRolled);
+function flashMsg(text) {
+  const t = document.getElementById('taskPhrase');
+  const old = t.textContent;
+  t.textContent = text;
+  t.style.color = '#ffdd00';
+  setTimeout(() => { t.style.color = ''; updateTask(); }, 1500);
+}
+
+function updateTask() {
+  const nameEl = document.getElementById('taskName');
+  const phraseEl = document.getElementById('taskPhrase');
+  if (car.passenger) {
+    nameEl.textContent = `Везём: ${car.passenger.name}`;
+    phraseEl.textContent = `"${car.passenger.phrase}" → вези к жёлтому маркеру`;
+  } else {
+    nameEl.textContent = 'Ищем клиента...';
+    phraseEl.textContent = 'Подъезжай к жёлтой фигуре и жми E';
+  }
+}
+
+// ============ ЗВУК ============
+let audioCtx;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function beep(freq, dur, delay=0) {
+  initAudio();
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.frequency.value = freq;
+  osc.type = 'square';
+  gain.gain.setValueAtTime(0.1, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t+dur);
+}
+function engineSound() {
+  if (!audioCtx) return;
+  // Простой гул мотора через осциллятор
+}
+function honk() {
+  initAudio();
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.frequency.value = 180;
+  osc.type = 'sawtooth';
+  gain.gain.setValueAtTime(0.2, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t+0.5);
+}
+
+const STATIONS = ['Шансон Ад FM 🔥', 'Ретро ФМ 666 💀', 'Владимирское радио 🎺', 'Панк Чистилище 🎸', 'Цой жив 🖤'];
+let radioIdx = 0;
+function nextRadio() {
+  radioIdx = (radioIdx+1) % STATIONS.length;
+  flashMsg('📻 ' + STATIONS[radioIdx]);
+  beep(330, 0.05);
+  beep(440, 0.05, 0.05);
+}
+
+// ============ ФИЗИКА ============
+function updateCar() {
+  const up = keys['w'] || keys['arrowup'];
+  const down = keys['s'] || keys['arrowdown'];
+  const left = keys['a'] || keys['arrowleft'];
+  const right = keys['d'] || keys['arrowright'];
+  car.handbrake = keys[' '];
+
+  if (up) car.speed += car.accel;
+  else if (down) car.speed -= car.accel * 0.7;
+  else car.speed *= 0.97;
+
+  car.speed = Math.max(-car.maxSpeed*0.5, Math.min(car.maxSpeed, car.speed));
+
+  const turnAmount = car.turn * (car.speed / car.maxSpeed);
+  if (left) car.angle -= turnAmount;
+  if (right) car.angle += turnAmount;
+
+  // Целевая скорость по направлению
+  const tx = Math.cos(car.angle) * car.speed;
+  const ty = Math.sin(car.angle) * car.speed;
+
+  const grip = car.handbrake ? 0.85 : 0.95;
+  car.vx = car.vx * (1-grip) + tx * grip;
+  car.vy = car.vy * (1-grip) + ty * grip;
+
+  car.x += car.vx;
+  car.y += car.vy;
+
+  // Границы
+  car.x = Math.max(20, Math.min(WORLD-20, car.x));
+  car.y = Math.max(20, Math.min(WORLD-20, car.y));
+
+  // Лава — урон
+  for (const l of lava) {
+    const d = Math.hypot(l.x - car.x, l.y - car.y);
+    if (d < l.r - 10) {
+      if (Math.random() < 0.02) {
+        souls--;
+        flashMsg('🔥 ЛАВА! Душа повреждена!');
+        beep(100, 0.3);
+        car.x -= car.vx * 5;
+        car.y -= car.vy * 5;
+        car.speed *= -0.3;
+        if (souls <= 0) gameOver('Душа сгорела в лаве. Добро пожаловать домой.');
+      }
     }
-
-    function getDiceSymbol(v) { const s=["⚀","⚁","⚂","⚃","⚄","⚅"]; return s[v-1]; }
-
-    // Отправка обновления в Firebase
-    async function pushState() {
-        if (!currentRoomRef) return;
-        localState.timestamp = Date.now();
-        await currentRoomRef.child('state').set(localState);
+    // Частицы огня у лавы
+    if (Math.random() < 0.3) {
+      spawnParticle(
+        l.x + (Math.random()-0.5)*l.r,
+        l.y + (Math.random()-0.5)*l.r,
+        'fire'
+      );
     }
+  }
 
-    // Логика обработки клетки (возвращает true если начат аукцион)
-    async function handleLandOnCell(playerIdx, cellId, diceSum) {
-        const cell = BOARD_DATA[cellId];
-        const p = localState.players[playerIdx];
-        if (cell.type === "start") return false;
-        if (cell.type === "tax") {
-            p.money -= cell.rent;
-            showMsg(`${p.name} заплатил налог ${cell.rent}₽`);
-            if (p.money < 0) return checkBankrupt(playerIdx);
-            return false;
-        }
-        if (cell.type === "jail") return false;
-        if (cell.type === "chest") { chestAction(playerIdx); return false; }
-        if (cell.type === "chance") { chanceAction(playerIdx); return false; }
-        if (cell.type === "property" || cell.type === "railroad" || cell.type === "utility") {
-            let owner = localState.cellOwner[cell.id];
-            if (owner === -1) {
-                if (p.money >= cell.price) {
-                    let buy = confirm(`${p.name}, купить ${cell.name} за ${cell.price}₽?`);
-                    if (buy) {
-                        p.money -= cell.price;
-                        localState.cellOwner[cell.id] = playerIdx;
-                        p.properties.push(cell.id);
-                        showMsg(`${p.name} купил ${cell.name}`);
-                        return false;
-                    } else {
-                        showMsg(`Отказ. Аукцион!`);
-                        startAuction(cell.id, cell.price);
-                        return true;
-                    }
-                } else {
-                    showMsg(`Не хватает денег. Аукцион!`);
-                    startAuction(cell.id, cell.price);
-                    return true;
-                }
-            } else if (owner !== playerIdx) {
-                let rent = getRent(cell, playerIdx, diceSum);
-                if (rent > 0) {
-                    p.money -= rent;
-                    localState.players[owner].money += rent;
-                    showMsg(`${p.name} платит аренду ${rent}₽ ${localState.players[owner].name} за ${cell.name}`);
-                    if (p.money < 0) checkBankrupt(playerIdx);
-                }
-            }
-        }
-        return false;
-    }
+  // Выхлоп
+  if (Math.abs(car.speed) > 0.5 && Math.random() < 0.5) {
+    const bx = car.x - Math.cos(car.angle)*22;
+    const by = car.y - Math.sin(car.angle)*22;
+    spawnParticle(bx, by, 'smoke');
+  }
 
-    function chestAction(pIdx) {
-        const events = [{val:200},{val:100},{val:-150},{val:300},{val:-50},{move:0,add:200}];
-        const e = events[Math.floor(Math.random()*events.length)];
-        const p = localState.players[pIdx];
-        if (e.val) { p.money += e.val; showMsg(`Общ. казна: ${e.val>=0 ? `+${e.val}` : e.val}₽`); }
-        if (e.move !== undefined) {
-            let old = p.pos;
-            p.pos = e.move;
-            if (old > p.pos) p.money += 200;
-            if (e.add) p.money += e.add;
-            showMsg(`Перемещение на СТАРТ +200₽`);
-        }
-        if (p.money < 0) checkBankrupt(pIdx);
+  // Столкновение со зданиями
+  for (const b of buildings) {
+    if (car.x > b.x - b.w/2 - 15 && car.x < b.x + b.w/2 + 15 &&
+        car.y > b.y - b.h/2 - 10 && car.y < b.y + b.h/2 + 10) {
+      // Отталкивание
+      const dx = car.x - b.x;
+      const dy = car.y - b.y;
+      if (Math.abs(dx)/b.w > Math.abs(dy)/b.h) {
+        car.x = b.x + Math.sign(dx)*(b.w/2 + 16);
+        car.vx *= -0.3;
+      } else {
+        car.y = b.y + Math.sign(dy)*(b.h/2 + 11);
+        car.vy *= -0.3;
+      }
+      car.speed *= 0.5;
     }
-    function chanceAction(pIdx) {
-        const events = [{move:0,add:200},{jail:true},{val:-100},{val:50},{move:11},{val:150}];
-        const e = events[Math.floor(Math.random()*events.length)];
-        const p = localState.players[pIdx];
-        if (e.val) { p.money += e.val; showMsg(`Шанс: ${e.val>=0 ? `+${e.val}` : e.val}₽`); }
-        if (e.move !== undefined) {
-            let old = p.pos;
-            p.pos = e.move;
-            if (old > p.pos && e.move !== 0) p.money += 200;
-            if (e.add) p.money += e.add;
-            showMsg(`Шанс: переход на ${BOARD_DATA[p.pos].name}`);
-        }
-        if (e.jail) { p.inJail = true; p.pos = 10; p.jailTurns = 0; showMsg(`Тюрьма!`); }
-        if (p.money < 0) checkBankrupt(pIdx);
-    }
-    function checkBankrupt(pIdx) {
-        if (localState.players[pIdx].money < 0) {
-            localState.players[pIdx].money = 0;
-            localState.gameActive = false;
-            showMsg(`${localState.players[pIdx].name} банкрот! Победил ${localState.players[1-pIdx].name} 🎉`, true);
-            return true;
-        }
-        return false;
-    }
+  }
+}
 
-    function startAuction(cellId, startPrice) {
-        localState.waitingAuction = true;
-        localState.auction = { cellId, currentBid: startPrice, currentBidder: -1, nextBidder: (localState.currentPlayer === 0 ? 1 : 0) };
-        pushState();
-        // Открываем модалку для текущего игрока, если его очередь
-        processAuctionTurn();
+function updateParticles() {
+  for (let i = particles.length-1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+    if (p.type === 'fire') p.vy -= 0.05;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+// ============ РЕНДЕР ============
+function drawWorld() {
+  // Фон — адский асфальт
+  ctx.fillStyle = '#1a0010';
+  ctx.fillRect(0, 0, W, H);
+
+  // Камера
+  const cx = car.x - W/2;
+  const cy = car.y - H/2;
+
+  ctx.save();
+  ctx.translate(-cx, -cy);
+
+  // Туман/свечение фона
+  const grad = ctx.createRadialGradient(car.x, car.y, 100, car.x, car.y, 800);
+  grad.addColorStop(0, 'rgba(80,0,30,0.3)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx, cy, W, H);
+
+  // Дороги
+  for (const r of roads) {
+    ctx.fillStyle = '#2a1520';
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    // Разметка
+    ctx.fillStyle = '#ffaa00';
+    if (r.dir === 'h') {
+      for (let x = r.x; x < r.x+r.w; x += 40) {
+        ctx.fillRect(x, r.y + r.h/2 - 2, 20, 4);
+      }
+    } else {
+      for (let y = r.y; y < r.y+r.h; y += 40) {
+        ctx.fillRect(r.x + r.w/2 - 2, y, 4, 20);
+      }
     }
-
-    function processAuctionTurn() {
-        if (!localState.auction) return;
-        const auction = localState.auction;
-        const activePlayerId = auction.nextBidder % 2;
-        auction.nextBidder++;
-        if (activePlayerId === myPlayerId) {
-            showModalAuction(auction.cellId, auction.currentBid, auction.currentBidder, activePlayerId, (newBid, skip) => {
-                if (skip) {
-                    if (auction.currentBidder === -1) endAuction(null);
-                    else endAuction(auction.currentBidder, auction.currentBid);
-                } else if (newBid !== undefined && newBid > auction.currentBid) {
-                    if (localState.players[activePlayerId].money >= newBid) {
-                        auction.currentBid = newBid;
-                        auction.currentBidder = activePlayerId;
-                        showMsg(`${localState.players[activePlayerId].name} поднимает до ${newBid}₽`);
-                        pushState();
-                        processAuctionTurn();
-                    } else {
-                        showMsg(`Недостаточно денег, пропуск`);
-                        processAuctionTurn();
-                    }
-                } else {
-                    processAuctionTurn();
-                }
-            });
-        } else {
-            // ждём хода другого игрока (он получит модалку через событие)
-        }
+    // Бордюры
+    ctx.fillStyle = '#550022';
+    if (r.dir === 'h') {
+      ctx.fillRect(r.x, r.y, r.w, 4);
+      ctx.fillRect(r.x, r.y+r.h-4, r.w, 4);
+    } else {
+      ctx.fillRect(r.x, r.y, 4, r.h);
+      ctx.fillRect(r.x+r.w-4, r.y, 4, r.h);
     }
+  }
 
-    function showModalAuction(cellId, currentBid, currentBidder, activePlayerId, callback) {
-        const modal = document.createElement('div');
-        modal.className = 'modal';
-        const cell = BOARD_DATA[cellId];
-        modal.innerHTML = `
-            <div class="modal-card">
-                <h3>🏆 АУКЦИОН: ${cell.name}</h3>
-                <p>Текущая ставка: <strong>${currentBid}₽</strong> ${currentBidder!==-1 ? `(игрок ${localState.players[currentBidder].icon})` : ""}</p>
-                <p>💰 Ваши деньги: ${localState.players[activePlayerId].money}₽</p>
-                <input type="number" id="bidAmount" class="bid-input" value="${currentBid+10}" min="${currentBid+5}" step="5">
-                <div class="flex">
-                    <button id="bidBtn">💰 ПОВЫСИТЬ</button>
-                    <button id="skipBtn">⏭️ ПРОПУСК</button>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-        const bidInput = modal.querySelector('#bidAmount');
-        const bidBtn = modal.querySelector('#bidBtn');
-        const skipBtn = modal.querySelector('#skipBtn');
-        const cleanup = () => modal.remove();
-        bidBtn.onclick = () => {
-            let newVal = parseInt(bidInput.value);
-            if (isNaN(newVal)) newVal = currentBid+10;
-            if (newVal > currentBid && newVal <= localState.players[activePlayerId].money) {
-                cleanup();
-                callback(newVal, false);
-            } else alert(`Ставка должна быть выше ${currentBid} и в пределах ваших денег`);
-        };
-        skipBtn.onclick = () => { cleanup(); callback(undefined, true); };
+  // Лава
+  const t = Date.now()/1000;
+  for (const l of lava) {
+    const pulse = Math.sin(t*2 + l.phase)*5;
+    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r+pulse);
+    g.addColorStop(0, '#ffdd00');
+    g.addColorStop(0.4, '#ff6600');
+    g.addColorStop(0.8, '#aa0000');
+    g.addColorStop(1, 'rgba(50,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(l.x, l.y, l.r+pulse, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Здания
+  for (const b of buildings) {
+    // Тень
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(b.x - b.w/2 + 5, b.y - b.h/2 + 5, b.w, b.h);
+    // Корпус
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h);
+    // Окна
+    ctx.fillStyle = b.neon;
+    const cols = Math.floor(b.w / 20);
+    const rows = Math.floor(b.h / 20);
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        if (Math.sin(i*13 + j*7 + b.x) > 0.3) {
+          const flicker = Math.sin(t*3 + i + j) > 0 ? 1 : 0.5;
+          ctx.globalAlpha = flicker;
+          ctx.fillRect(b.x - b.w/2 + 8 + i*20, b.y - b.h/2 + 8 + j*20, 8, 8);
+        }
+      }
     }
+    ctx.globalAlpha = 1;
+    // Неоновая вывеска
+    ctx.shadowColor = b.neon;
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = b.neon;
+    ctx.fillRect(b.x - b.w/2, b.y - b.h/2 - 4, b.w, 4);
+    ctx.shadowBlur = 0;
+  }
 
-    function endAuction(winnerId, finalPrice) {
-        if (winnerId !== null && finalPrice !== undefined) {
-            const cellId = localState.auction.cellId;
-            localState.players[winnerId].money -= finalPrice;
-            localState.cellOwner[cellId] = winnerId;
-            localState.players[winnerId].properties.push(cellId);
-            showMsg(`Игрок ${localState.players[winnerId].name} выиграл аукцион за ${finalPrice}₽ и получил ${BOARD_DATA[cellId].name}!`);
-        } else {
-            showMsg(`Аукцион без победителя, клетка свободна.`);
-        }
-        localState.waitingAuction = false;
-        localState.auction = null;
-        pushState();
+  // Частицы
+  for (const p of particles) {
+    if (p.type === 'fire') {
+      ctx.fillStyle = `rgba(255,${Math.floor(150*p.life)},0,${p.life})`;
+    } else {
+      ctx.fillStyle = `rgba(100,100,100,${p.life*0.5})`;
     }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size*p.life, 0, Math.PI*2);
+    ctx.fill();
+  }
 
-    async function rollDice() {
-        if (!isMyTurn || localState.justRolled) return;
-        let p = localState.players[myPlayerId];
-        // Тюремная механика
-        if (p.inJail) {
-            let choice = confirm(`В тюрьме. Заплатить 50₽ и выйти? (Отмена - бросок дубля)`);
-            if (choice && p.money >= 50) {
-                p.money -= 50;
-                p.inJail = false;
-                showMsg(`Выход за 50₽`);
-                pushState();
-                renderUI();
-                return;
-            } else {
-                let d1 = Math.floor(Math.random()*6)+1, d2 = Math.floor(Math.random()*6)+1;
-                localState.dice1 = d1; localState.dice2 = d2; localState.diceSum = d1+d2;
-                if (d1 === d2) {
-                    p.inJail = false;
-                    showMsg(`Дубль! Выход из тюрьмы, ход на ${d1+d2}`);
-                    await moveAndLand(myPlayerId, d1+d2);
-                    localState.justRolled = true;
-                    if (d1 === d2) { localState.justRolled = false; rollDice(); }
-                } else {
-                    p.jailTurns++;
-                    showMsg(`Не дубль, остаётесь (${p.jailTurns}/3)`);
-                    if (p.jailTurns >= 3 && p.money >= 50) { p.money -= 50; p.inJail = false; showMsg(`Принудительный выход за 50₽`); }
-                    localState.justRolled = true;
-                }
-                pushState();
-                renderUI();
-                return;
-            }
-        }
-        let d1 = Math.floor(Math.random()*6)+1, d2 = Math.floor(Math.random()*6)+1;
-        localState.dice1 = d1; localState.dice2 = d2; localState.diceSum = d1+d2;
-        showMsg(`${p.name} бросает ${d1}+${d2}=${d1+d2}`);
-        await moveAndLand(myPlayerId, d1+d2);
-        localState.justRolled = true;
-        if (d1 === d2) {
-            localState.doublesCount++;
-            if (localState.doublesCount === 3) {
-                goToJail(myPlayerId);
-                localState.doublesCount = 0;
-                localState.justRolled = true;
-            } else {
-                showMsg(`ДУБЛЬ! Дополнительный ход!`);
-                localState.justRolled = false;
-                rollDice();
-                return;
-            }
-        } else {
-            localState.doublesCount = 0;
-        }
-        pushState();
-        renderUI();
-    }
+  // Пассажиры
+  for (const p of passengers) {
+    p.bobPhase += 0.1;
+    const bob = Math.sin(p.bobPhase)*2;
+    // Тень
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y+10, 10, 4, 0, 0, Math.PI*2);
+    ctx.fill();
+    // Тело
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(p.x-6, p.y-10+bob, 12, 14);
+    // Голова
+    ctx.beginPath();
+    ctx.arc(p.x, p.y-14+bob, 6, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // Имя
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.name, p.x, p.y-24+bob);
+    // Маркер "E"
+    const pulse = (Math.sin(t*4)+1)/2;
+    ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 20 + pulse*5, 0, Math.PI*2);
+    ctx.stroke();
+  }
 
-    async function moveAndLand(pid, steps) {
-        let p = localState.players[pid];
-        let oldPos = p.pos;
-        let newPos = (oldPos + steps) % BOARD_DATA.length;
-        if (newPos < oldPos) {
-            p.money += 200;
-            showMsg(`Проход СТАРТА +200₽`);
-        }
-        p.pos = newPos;
-        pushState();
-        let auctionStarted = await handleLandOnCell(pid, newPos, steps);
-        if (auctionStarted) {
-            // аукцион уже запущен
-        }
-        pushState();
-        renderUI();
-        if (localState.players[pid].money < 0) checkBankrupt(pid);
-    }
+  // Точка назначения
+  if (car.target) {
+    const pulse = (Math.sin(t*4)+1)/2;
+    ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(car.target.x, car.target.y, 30 + pulse*10, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,221,0,0.2)';
+    ctx.beginPath();
+    ctx.arc(car.target.x, car.target.y, 30 + pulse*10, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#ffdd00';
+    ctx.font = 'bold 14px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎯 СЮДА', car.target.x, car.target.y - 40);
+  }
 
-    function goToJail(pid) {
-        localState.players[pid].inJail = true;
-        localState.players[pid].pos = 10;
-        localState.players[pid].jailTurns = 0;
-        showMsg(`${localState.players[pid].name} отправляется в тюрьму!`);
-        pushState();
-    }
+  // Машина
+  drawCar();
 
-    function endTurn() {
-        if (!isMyTurn || !localState.justRolled) return;
-        localState.justRolled = false;
-        localState.currentPlayer = localState.currentPlayer === 0 ? 1 : 0;
-        pushState();
-        showMsg(`Ход переходит к ${localState.players[localState.currentPlayer].name}`);
-        renderUI();
-    }
+  ctx.restore();
+}
 
-    function openUpgradePanel() {
-        if (!isMyTurn) { showMsg("Сейчас не ваш ход", true); return; }
-        let p = localState.players[myPlayerId];
-        let ownedProps = p.properties.filter(pid => BOARD_DATA[pid].type === "property");
-        let groups = new Set();
-        for (let pid of ownedProps) {
-            let cell = BOARD_DATA[pid];
-            if (hasMonopoly(myPlayerId, cell.group)) groups.add(cell.group);
-        }
-        if (groups.size === 0) {
-            showMsg("Нет полной цветовой группы для строительства", true);
-            return;
-        }
-        let modal = document.createElement('div'); modal.className = 'modal';
-        let html = `<div class="modal-card"><h3>🏗️ Улучшения</h3>`;
-        for (let pid of ownedProps) {
-            let cell = BOARD_DATA[pid];
-            if (hasMonopoly(myPlayerId, cell.group)) {
-                let level = cell.improvements || 0;
-                let cost = level===4 ? cell.houseCost*2 : cell.houseCost;
-                let sell = level>0 ? (level===5 ? cell.houseCost : Math.floor(cell.houseCost/2)) : 0;
-                html += `<div class="property-row" style="display:flex; justify-content:space-between; margin:8px 0">
-                            <span>${cell.name} (🏠${level})</span>
-                            <div>
-                                ${level<5 ? `<button class="upgrade-act" data-id="${pid}" style="margin:0 4px">➕ ${cost}₽</button>` : ''}
-                                ${level>0 ? `<button class="downgrade-act" data-id="${pid}" style="margin:0 4px">➖ ${sell}₽</button>` : ''}
-                            </div>
-                        </div>`;
-            }
-        }
-        html += `<div class="flex"><button id="closeUpgrade">ЗАКРЫТЬ</button></div></div>`;
-        modal.innerHTML = html;
-        document.body.appendChild(modal);
-        modal.querySelectorAll('.upgrade-act').forEach(btn => {
-            btn.onclick = () => {
-                let pid = parseInt(btn.dataset.id);
-                let cell = BOARD_DATA[pid];
-                let level = cell.improvements || 0;
-                let cost = level===4 ? cell.houseCost*2 : cell.houseCost;
-                if (localState.players[myPlayerId].money >= cost && level < 5) {
-                    let groupCells = BOARD_DATA.filter(c => c.group === cell.group && c.type==="property");
-                    let levels = groupCells.map(c => c.improvements || 0);
-                    if (Math.min(...levels) < level) {
-                        showMsg("Нельзя: все улицы группы должны быть застроены равномерно", true);
-                        modal.remove();
-                        return;
-                    }
-                    localState.players[myPlayerId].money -= cost;
-                    cell.improvements = level+1;
-                    showMsg(`${cell.name} улучшен до уровня ${cell.improvements}`);
-                    pushState();
-                    renderUI();
-                    modal.remove();
-                } else showMsg("Недостаточно денег", true);
-            };
-        });
-        modal.querySelectorAll('.downgrade-act').forEach(btn => {
-            btn.onclick = () => {
-                let pid = parseInt(btn.dataset.id);
-                let cell = BOARD_DATA[pid];
-                let level = cell.improvements || 0;
-                let sell = level===5 ? cell.houseCost : Math.floor(cell.houseCost/2);
-                if (level > 0) {
-                    cell.improvements = level-1;
-                    localState.players[myPlayerId].money += sell;
-                    showMsg(`Проданы улучшения на ${cell.name}, получено ${sell}₽`);
-                    pushState();
-                    renderUI();
-                    modal.remove();
-                }
-            };
-        });
-        modal.querySelector('#closeUpgrade').onclick = () => modal.remove();
-    }
+function drawCar() {
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  ctx.rotate(car.angle);
 
-    function openTradeModal() {
-        if (!localState.gameActive) return;
-        let p0=localState.players[0], p1=localState.players[1];
-        let props0 = p0.properties.map(pid=>BOARD_DATA[pid].name).join(", ") || "нет";
-        let props1 = p1.properties.map(pid=>BOARD_DATA[pid].name).join(", ") || "нет";
-        let modal = document.createElement('div'); modal.className = 'modal';
-        modal.innerHTML = `
-            <div class="modal-card">
-                <h3>🤝 ТОРГИ / ОБМЕН</h3>
-                <div style="display:flex; gap:20px; margin:10px 0">
-                    <div><strong>🔴 Игрок1</strong><br>💰 ${p0.money}<br>🏠 ${props0}</div>
-                    <div><strong>🔵 Игрок2</strong><br>💰 ${p1.money}<br>🏠 ${props1}</div>
-                </div>
-                <input type="number" id="tradeMoney" placeholder="Сумма перевода (от 1 к 2, отрицательная - обратно)" style="margin:6px; padding:8px; border-radius:30px; width:90%">
-                <input id="tradeProps0" placeholder="ID участков от Игрока1 (через пробел)" style="margin:6px; padding:8px; border-radius:30px; width:90%">
-                <input id="tradeProps1" placeholder="ID участков от Игрока2 (через пробел)" style="margin:6px; padding:8px; border-radius:30px; width:90%">
-                <div class="flex"><button id="doTrade">✅ ПРЕДЛОЖИТЬ</button><button id="cancelTrade">❌ ОТМЕНА</button></div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-        const doBtn = modal.querySelector('#doTrade');
-        const cancel = modal.querySelector('#cancelTrade');
-        doBtn.onclick = () => {
-            let moneyVal = parseInt(modal.querySelector('#tradeMoney').value) || 0;
-            let props0list = modal.querySelector('#tradeProps0').value.split(" ").map(Number).filter(v=>!isNaN(v) && localState.players[0].properties.includes(v));
-            let props1list = modal.querySelector('#tradeProps1').value.split(" ").map(Number).filter(v=>!isNaN(v) && localState.players[1].properties.includes(v));
-            if (moneyVal >= 0 && localState.players[0].money >= moneyVal) {
-                localState.players[0].money -= moneyVal;
-                localState.players[1].money += moneyVal;
-            } else if (moneyVal < 0 && localState.players[1].money >= -moneyVal) {
-                localState.players[1].money -= -moneyVal;
-                localState.players[0].money += -moneyVal;
-            }
-            for (let pid of props0list) {
-                if (localState.cellOwner[pid] === 0) {
-                    localState.cellOwner[pid] = 1;
-                    localState.players[0].properties = localState.players[0].properties.filter(p=>p!==pid);
-                    localState.players[1].properties.push(pid);
-                }
-            }
-            for (let pid of props1list) {
-                if (localState.cellOwner[pid] === 1) {
-                    localState.cellOwner[pid] = 0;
-                    localState.players[1].properties = localState.players[1].properties.filter(p=>p!==pid);
-                    localState.players[0].properties.push(pid);
-                }
-            }
-            showMsg("Сделка выполнена!");
-            pushState();
-            renderUI();
-            modal.remove();
-        };
-        cancel.onclick = () => modal.remove();
-    }
+  // Тень
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(-car.w/2+3, -car.h/2+3, car.w, car.h);
 
-    function resetGame() {
-        if (myPlayerId !== 0) { showMsg("Только создатель комнаты может сбросить игру", true); return; }
-        localState = getInitialState();
-        pushState();
-        renderUI();
-        showMsg("Игра сброшена!");
-    }
+  // Кузов — жёлтое такси
+  ctx.fillStyle = '#ffcc00';
+  ctx.fillRect(-car.w/2, -car.h/2, car.w, car.h);
 
-    // Подключение к Firebase
-    joinBtn.onclick = async () => {
-        const roomId = roomIdInput.value.trim();
-        if (!roomId) return;
-        joinStatus.innerText = "Подключение...";
-        currentRoomRef = db.ref('games/' + roomId);
-        // Проверяем количество игроков
-        const snapshot = await currentRoomRef.child('players').once('value');
-        let playersCount = snapshot.val() || 0;
-        if (playersCount >= 2) {
-            joinStatus.innerText = "Комната полна!";
-            return;
-        }
-        myPlayerId = playersCount; // 0 или 1
-        await currentRoomRef.child('players').set(playersCount + 1);
-        // Создаём или получаем состояние
-        const stateSnap = await currentRoomRef.child('state').once('value');
-        if (!stateSnap.exists()) {
-            localState = getInitialState();
-            await currentRoomRef.child('state').set(localState);
-        } else {
-            localState = stateSnap.val();
-        }
-        // Слушаем изменения
-        currentRoomRef.child('state').on('value', (snap) => {
-            if (snap.exists()) {
-                localState = snap.val();
-                renderUI();
-                if (localState.waitingAuction && localState.auction && localState.auction.nextBidder % 2 === myPlayerId && localState.gameActive) {
-                    processAuctionTurn();
-                }
-            }
-        });
-        currentRoomRef.onDisconnect().removeValue(); // очистка при отключении
-        joinScreen.style.display = 'none';
-        gameScreen.style.display = 'block';
-        renderUI();
-        showMsg(`Вы игрок ${myPlayerId+1}. Ждём хода...`);
-    };
+  // Полоса "ТАКСИ"
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-car.w/2, -3, car.w, 6);
+  ctx.fillStyle = '#ffcc00';
+  ctx.font = 'bold 6px Courier New';
+  ctx.textAlign = 'center';
+  ctx.fillText('ТАКСИ', 0, 2);
 
-    rollBtn.onclick = rollDice;
-    endTurnBtn.onclick = endTurn;
-    upgradeBtn.onclick = openUpgradePanel;
-    tradeBtn.onclick = openTradeModal;
-    resetBtn.onclick = resetGame;
+  // Кабина (тёмная)
+  ctx.fillStyle = '#222';
+  ctx.fillRect(-6, -car.h/2+3, 14, car.h-6);
+
+  // Лобовое стекло
+  ctx.fillStyle = '#66ccff';
+  ctx.fillRect(6, -car.h/2+4, 3, car.h-8);
+
+  // Фары
+  ctx.fillStyle = '#ffffcc';
+  ctx.shadowColor = '#ffffcc';
+  ctx.shadowBlur = 15;
+  ctx.fillRect(car.w/2-3, -car.h/2+2, 3, 4);
+  ctx.fillRect(car.w/2-3, car.h/2-6, 3, 4);
+  ctx.shadowBlur = 0;
+
+  // Задние огни
+  ctx.fillStyle = '#ff0033';
+  ctx.fillRect(-car.w/2, -car.h/2+2, 2, 4);
+  ctx.fillRect(-car.w/2, car.h/2-6, 2, 4);
+
+  // Колёса
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-car.w/2+4, -car.h/2-2, 8, 3);
+  ctx.fillRect(-car.w/2+4, car.h/2-1, 8, 3);
+  ctx.fillRect(car.w/2-12, -car.h/2-2, 8, 3);
+  ctx.fillRect(car.w/2-12, car.h/2-1, 8, 3);
+
+  // Шашечки
+  ctx.fillStyle = '#000';
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(-car.w/2+2+i*10, -car.h/2, 5, 2);
+    ctx.fillRect(-car.w/2+7+i*10, car.h/2-2, 5, 2);
+  }
+
+  ctx.restore();
+
+  // Свет фар (конус)
+  if (car.headlight) {
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle);
+    const g = ctx.createRadialGradient(car.w/2, 0, 5, car.w/2+150, 0, 180);
+    g.addColorStop(0, 'rgba(255,255,200,0.3)');
+    g.addColorStop(1, 'rgba(255,255,200,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(car.w/2, -5);
+    ctx.lineTo(car.w/2+200, -80);
+    ctx.lineTo(car.w/2+200, 80);
+    ctx.lineTo(car.w/2, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawMinimap() {
+  mctx.fillStyle = '#1a0010';
+  mctx.fillRect(0, 0, 180, 180);
+  const scale = 180 / WORLD;
+
+  // Дороги
+  mctx.fillStyle = '#3a1525';
+  for (const r of roads) {
+    mctx.fillRect(r.x*scale, r.y*scale, r.w*scale, r.h*scale);
+  }
+  // Лава
+  mctx.fillStyle = '#ff4400';
+  for (const l of lava) {
+    mctx.beginPath();
+    mctx.arc(l.x*scale, l.y*scale, l.r*scale, 0, Math.PI*2);
+    mctx.fill();
+  }
+  // Пассажиры
+  mctx.fillStyle = '#ffdd00';
+  for (const p of passengers) {
+    mctx.fillRect(p.x*scale-2, p.y*scale-2, 4, 4);
+  }
+  // Цель
+  if (car.target) {
+    mctx.fillStyle = '#00ff88';
+    mctx.fillRect(car.target.x*scale-3, car.target.y*scale-3, 6, 6);
+  }
+  // Игрок
+  mctx.fillStyle = '#ff3355';
+  mctx.beginPath();
+  mctx.arc(car.x*scale, car.y*scale, 4, 0, Math.PI*2);
+  mctx.fill();
+  // Рамка видимости
+  mctx.strokeStyle = '#ff3355';
+  mctx.lineWidth = 1;
+  mctx.strokeRect((car.x-W/2)*scale, (car.y-H/2)*scale, W*scale, H*scale);
+}
+
+function drawUI() {
+  document.getElementById('money').textContent = money;
+  document.getElementById('souls').textContent = souls;
+  document.getElementById('order').textContent = `${orders}/10`;
+  const sec = Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('time').textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  const reps = ['Новичок', 'АДский таксист', 'Повелитель пробок', 'Демон руля', 'Легенда Ада'];
+  document.getElementById('rep').textContent = reps[Math.min(Math.floor(orders/2), reps.length-1)];
+}
+
+// ============ ИГРОВОЙ ЦИКЛ ============
+function loop() {
+  if (state === 'playing') {
+    updateCar();
+    updateParticles();
+    drawWorld();
+    drawMinimap();
+    drawUI();
+  }
+  requestAnimationFrame(loop);
+}
+
+function startGame() {
+  document.getElementById('start').classList.add('hidden');
+  state = 'playing';
+  startTime = Date.now();
+  spawnPassengers();
+  updateTask();
+  initAudio();
+}
+
+function gameOver(text) {
+  state = 'over';
+  document.getElementById('goTitle').textContent = '💀 КОНЕЦ СМЕНЫ 💀';
+  document.getElementById('goText').textContent = text;
+  document.getElementById('goStats').textContent = `Заработано: ${money} монет | Заказов: ${orders}/10`;
+  document.getElementById('gameover').classList.remove('hidden');
+}
+
+function winGame() {
+  state = 'over';
+  document.getElementById('goTitle').textContent = '👼 В РАЙ! 👼';
+  document.getElementById('goText').textContent = 'Ты искупил грехи! Витёк, добро пожаловать в Чистилище с Wi-Fi!';
+  document.getElementById('goStats').textContent = `Заработано: ${money} монет | Все 10 заказов выполнены!`;
+  document.getElementById('gameover').classList.remove('hidden');
+}
+
+loop();
 </script>
 </body>
 </html>
