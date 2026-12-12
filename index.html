@@ -145,7 +145,6 @@
 </div>
 
 <script>
-// ============ НАСТРОЙКИ ============
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const mini = document.getElementById('minimap');
@@ -159,7 +158,6 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-// ============ МИР ============
 const WORLD = 4000;
 const roads = [];
 for (let i = 0; i < 10; i++) {
@@ -195,7 +193,6 @@ for (let i = 0; i < 60; i++) {
   }
 }
 
-// ============ ИГРОК ============
 const car = {
   x: 2000, y: 2000,
   angle: 0,
@@ -211,7 +208,6 @@ const car = {
   headlight: true
 };
 
-// ============ ВВОД ============
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
@@ -221,7 +217,6 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-// ============ ЧАСТИЦЫ ============
 const particles = [];
 function spawnParticle(x, y, type) {
   particles.push({
@@ -235,7 +230,6 @@ function spawnParticle(x, y, type) {
   });
 }
 
-// ============ ПАССАЖИРЫ ============
 const NAMES = [
   { name: 'Черт Вася', phrase: 'На работу, а то котлы стынут!', color: '#ff3355' },
   { name: 'Грешник Петя', phrase: 'В бар, где я душу оставил...', color: '#aa00ff' },
@@ -290,15 +284,15 @@ function getRandomRoadPoint() {
   };
 }
 
-// ============ ВЗАИМОДЕЙСТВИЕ ============
 function tryInteract() {
   if (state !== 'playing') return;
+  
   if (!car.passenger) {
-    // Подобрать — УВЕЛИЧЕННЫЙ РАДИУС
+    // Подобрать пассажира
     for (let i = 0; i < passengers.length; i++) {
       const p = passengers[i];
       const d = Math.hypot(p.x - car.x, p.y - car.y);
-      if (d < 80) { // БЫЛО 50, СТАЛО 80
+      if (d < 100) { // УВЕЛИЧЕНО ДО 100
         car.passenger = p;
         car.target = getRandomRoadPoint();
         while (Math.hypot(car.target.x - car.x, car.target.y - car.y) < 600) {
@@ -313,9 +307,18 @@ function tryInteract() {
     }
     flashMsg('Подъезжай ближе к пассажиру!');
   } else {
-    // Высадить
+    // ВЫСАДИТЬ ПАССАЖИРА
+    if (!car.target) {
+      flashMsg('Ошибка: нет точки высадки!');
+      return;
+    }
+    
     const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
-    if (d < 80) { // БЫЛО 60, СТАЛО 80
+    
+    // ОТЛАДКА: показываем расстояние
+    console.log('Расстояние до точки:', d);
+    
+    if (d < 150) { // УВЕЛИЧЕНО ДО 150
       const earned = 50 + Math.floor(Math.random()*100);
       money += earned;
       orders++;
@@ -327,7 +330,7 @@ function tryInteract() {
       beep(880, 0.15);
       if (orders >= 10) winGame();
     } else {
-      flashMsg('Далеко от точки!');
+      flashMsg(`Далеко от точки! Ещё ${Math.floor(d)}м`);
       beep(200, 0.2);
     }
   }
@@ -335,7 +338,6 @@ function tryInteract() {
 
 function flashMsg(text) {
   const t = document.getElementById('taskPhrase');
-  const old = t.textContent;
   t.textContent = text;
   t.style.color = '#ffdd00';
   setTimeout(() => { t.style.color = ''; updateTask(); }, 1500);
@@ -346,14 +348,13 @@ function updateTask() {
   const phraseEl = document.getElementById('taskPhrase');
   if (car.passenger) {
     nameEl.textContent = `Везём: ${car.passenger.name}`;
-    phraseEl.textContent = `"${car.passenger.phrase}" → вези к жёлтому маркеру`;
+    phraseEl.textContent = `"${car.passenger.phrase}" → вези к ЗЕЛЁНОМУ маркеру`;
   } else {
     nameEl.textContent = 'Ищем клиента...';
-    phraseEl.textContent = 'Подъезжай к жёлтой фигуре и жми E';
+    phraseEl.textContent = 'Подъезжай к ЖЁЛТОЙ фигуре и жми E';
   }
 }
 
-// ============ ЗВУК ============
 let audioCtx;
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -392,7 +393,6 @@ function nextRadio() {
   beep(440, 0.05, 0.05);
 }
 
-// ============ ФИЗИКА ============
 function updateCar() {
   const up = keys['w'] || keys['arrowup'];
   const down = keys['s'] || keys['arrowdown'];
@@ -479,7 +479,6 @@ function updateParticles() {
   }
 }
 
-// ============ РЕНДЕР ============
 function drawWorld() {
   ctx.fillStyle = '#1a0010';
   ctx.fillRect(0, 0, W, H);
@@ -569,7 +568,6 @@ function drawWorld() {
     ctx.fill();
   }
 
-  // НОВЫЙ КОД: Поиск ближайшего пассажира для стрелки
   let nearestPassenger = null;
   let nearestDist = Infinity;
   if (!car.passenger) {
@@ -602,52 +600,68 @@ function drawWorld() {
     ctx.textAlign = 'center';
     ctx.fillText(p.name, p.x, p.y-24+bob);
     
-    // УВЕЛИЧЕННЫЙ МАРКЕР
     const pulse = (Math.sin(t*4)+1)/2;
     ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 30 + pulse*8, 0, Math.PI*2);
+    ctx.arc(p.x, p.y, 35 + pulse*10, 0, Math.PI*2);
     ctx.stroke();
     
-    // НОВАЯ ПОДСКАЗКА "НАЖМИ E" КОГДА БЛИЗКО
     const d = Math.hypot(p.x - car.x, p.y - car.y);
-    if (d < 100 && !car.passenger) {
+    if (d < 120 && !car.passenger) {
       ctx.fillStyle = '#ffdd00';
-      ctx.font = 'bold 16px Courier New';
+      ctx.font = 'bold 18px Courier New';
       ctx.textAlign = 'center';
       const bounce = Math.sin(t*6)*3;
-      ctx.fillText('⬇ НАЖМИ E ⬇', p.x, p.y - 40 + bounce);
+      ctx.fillText('⬇ НАЖМИ E ⬇', p.x, p.y - 45 + bounce);
     }
   }
 
   if (car.target) {
     const pulse = (Math.sin(t*4)+1)/2;
-    ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
+    
+    // ЗЕЛЁНЫЙ МАРКЕР ДЛЯ ТОЧКИ ВЫСАДКИ
+    ctx.strokeStyle = `rgba(0,255,136,${0.5+pulse*0.5})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(car.target.x, car.target.y, 50 + pulse*15, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(0,255,136,0.3)';
+    ctx.beginPath();
+    ctx.arc(car.target.x, car.target.y, 50 + pulse*15, 0, Math.PI*2);
+    ctx.fill();
+    
+    // КРЕСТ В ЦЕНТРЕ
+    ctx.strokeStyle = '#00ff88';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(car.target.x, car.target.y, 40 + pulse*10, 0, Math.PI*2);
+    ctx.moveTo(car.target.x - 20, car.target.y);
+    ctx.lineTo(car.target.x + 20, car.target.y);
+    ctx.moveTo(car.target.x, car.target.y - 20);
+    ctx.lineTo(car.target.x, car.target.y + 20);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,221,0,0.2)';
-    ctx.beginPath();
-    ctx.arc(car.target.x, car.target.y, 40 + pulse*10, 0, Math.PI*2);
-    ctx.fill();
-    ctx.fillStyle = '#ffdd00';
-    ctx.font = 'bold 14px Courier New';
-    ctx.textAlign = 'center';
-    ctx.fillText('🎯 СЮДА', car.target.x, car.target.y - 50);
     
-    // ПОДСКАЗКА КОГДА БЛИЗКО К ТОЧКЕ
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 16px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎯 ВЫСАДКА', car.target.x, car.target.y - 60);
+    
     const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
-    if (d < 120) {
-      ctx.fillStyle = '#ffdd00';
-      ctx.font = 'bold 18px Courier New';
+    
+    // ПОДСКАЗКА КОГДА БЛИЗКО
+    if (d < 180) {
+      ctx.fillStyle = '#00ff88';
+      ctx.font = 'bold 20px Courier New';
       const bounce = Math.sin(t*6)*3;
-      ctx.fillText('⬇ НАЖМИ E ⬇', car.target.x, car.target.y - 70 + bounce);
+      ctx.fillText('⬇ НАЖМИ E ⬇', car.target.x, car.target.y - 85 + bounce);
+      
+      // ПОКАЗЫВАЕМ РАССТОЯНИЕ
+      ctx.fillStyle = '#ffdd00';
+      ctx.font = 'bold 14px Courier New';
+      ctx.fillText(`${Math.floor(d)}м`, car.target.x, car.target.y + 80);
     }
   }
 
-  // НОВАЯ СТРЕЛКА К БЛИЖАЙШЕМУ ПАССАЖИРУ
   if (nearestPassenger && nearestDist > 200) {
     const angle = Math.atan2(nearestPassenger.y - car.y, nearestPassenger.x - car.x);
     const arrowDist = 150;
@@ -766,7 +780,7 @@ function drawMinimap() {
   }
   if (car.target) {
     mctx.fillStyle = '#00ff88';
-    mctx.fillRect(car.target.x*scale-3, car.target.y*scale-3, 6, 6);
+    mctx.fillRect(car.target.x*scale-4, car.target.y*scale-4, 8, 8);
   }
   mctx.fillStyle = '#ff3355';
   mctx.beginPath();
