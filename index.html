@@ -2,842 +2,736 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0005">
 <title>🚕 ТАКСИ В АДУ</title>
+<script src="https://unpkg.com/@vkontakte/vk-bridge@2/dist/browser.min.js" onerror="window.__vkFailed=true"></script>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: #0a0005;
-    overflow: hidden;
-    font-family: 'Courier New', monospace;
-    color: #ff3355;
-    user-select: none;
-  }
-  canvas { display: block; cursor: crosshair; }
-  #ui {
-    position: fixed; top: 10px; left: 10px;
-    background: rgba(10,0,5,0.85);
-    border: 2px solid #ff3355;
-    padding: 12px 16px;
-    border-radius: 4px;
-    box-shadow: 0 0 20px #ff3355;
-    font-size: 14px;
-    min-width: 260px;
-    text-shadow: 0 0 5px #ff3355;
-  }
-  #ui h1 { font-size: 18px; margin-bottom: 8px; color: #ffaa00; text-shadow: 0 0 10px #ff6600; }
-  #ui .row { display: flex; justify-content: space-between; margin: 4px 0; }
-  #ui .label { color: #ff7799; }
-  #ui .value { color: #ffdd00; font-weight: bold; }
-  #task {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(10,0,5,0.9);
-    border: 2px solid #ffaa00;
-    padding: 10px 20px;
-    border-radius: 4px;
-    font-size: 16px;
-    text-align: center;
-    box-shadow: 0 0 20px #ffaa00;
-    max-width: 600px;
-  }
-  #task .name { color: #ffdd00; font-weight: bold; font-size: 18px; }
-  #task .phrase { color: #ff99aa; font-style: italic; margin-top: 4px; }
-  #controls {
-    position: fixed; top: 10px; right: 10px;
-    background: rgba(10,0,5,0.85);
-    border: 2px solid #ff3355;
-    padding: 10px 14px;
-    border-radius: 4px;
-    font-size: 12px;
-    line-height: 1.6;
-  }
-  #controls b { color: #ffaa00; }
-  #minimap {
-    position: fixed; bottom: 20px; right: 20px;
-    border: 2px solid #ff3355;
-    box-shadow: 0 0 15px #ff3355;
-    background: #1a0010;
-  }
-  #start, #gameover {
-    position: fixed; inset: 0;
-    background: rgba(10,0,5,0.95);
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    z-index: 100;
-  }
-  #start h1, #gameover h1 {
-    font-size: 64px;
-    color: #ff3355;
-    text-shadow: 0 0 20px #ff3355, 0 0 40px #ff6600;
-    margin-bottom: 20px;
-    animation: pulse 1.5s infinite;
-  }
-  @keyframes pulse {
-    0%,100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-  }
-  #start p, #gameover p {
-    font-size: 18px; color: #ffaa00; margin: 8px 0;
-    max-width: 600px; text-align: center;
-  }
-  button {
-    margin-top: 20px;
-    padding: 14px 40px;
-    font-size: 20px;
-    background: #ff3355;
-    color: #0a0005;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-family: inherit;
-    font-weight: bold;
-    text-transform: uppercase;
-    box-shadow: 0 0 20px #ff3355;
-    transition: all 0.2s;
-  }
-  button:hover {
-    background: #ffaa00;
-    box-shadow: 0 0 30px #ffaa00;
-    transform: scale(1.05);
-  }
-  .hidden { display: none !important; }
+:root{
+  --bg:#0a0005; --surface:#1a0010; --panel:rgba(18,2,12,.9);
+  --red:#ff3355; --amber:#ffaa00; --gold:#ffdd00; --green:#00ff88;
+  --violet:#aa00ff; --cyan:#66ccff; --text:#ffd9e0; --muted:#ff7799;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Courier New',ui-monospace,monospace;
+  user-select:none;-webkit-user-select:none;touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.07;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,#000 2px 4px);
+}
+canvas#game{position:fixed;inset:0;z-index:0;display:block}
+.panel{
+  background:var(--panel);border:2px solid var(--red);border-radius:6px;
+  box-shadow:0 0 18px rgba(255,51,85,.55), inset 0 0 24px rgba(255,51,85,.08);
+}
+.checker{height:6px;border-radius:4px 4px 0 0;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 10px,#111 10px 20px);}
+#hud{position:fixed;top:10px;left:10px;z-index:40;min-width:210px;padding:0 0 10px}
+#hud .inner{padding:8px 14px 0}
+#hud h1{font-size:15px;color:var(--amber);text-shadow:0 0 10px #ff6600;letter-spacing:1px;margin-bottom:6px}
+#hud .row{display:flex;justify-content:space-between;gap:14px;font-size:13px;margin:3px 0}
+#hud .label{color:var(--muted)} #hud .value{color:var(--gold);font-weight:bold}
+#topbar{position:fixed;top:10px;right:10px;z-index:130;display:flex;gap:8px}
+.iconbtn{
+  width:44px;height:44px;border-radius:8px;border:2px solid var(--red);
+  background:var(--panel);color:var(--gold);font-size:19px;cursor:pointer;
+  box-shadow:0 0 12px rgba(255,51,85,.5);transition:transform .12s,background .12s;
+  display:flex;align-items:center;justify-content:center;font-family:inherit;
+}
+.iconbtn:hover{background:#3a0020;transform:translateY(-2px)}
+.iconbtn:active{transform:scale(.92)}
+#task{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:40;
+  border-color:var(--amber);box-shadow:0 0 18px rgba(255,170,0,.5);
+  padding:10px 22px;text-align:center;max-width:min(620px,92vw);
+}
+#task .name{color:var(--gold);font-weight:bold;font-size:17px}
+#task .phrase{color:#ff99aa;font-style:italic;font-size:13px;margin-top:3px}
+#minimap{
+  position:fixed;bottom:20px;right:20px;z-index:40;width:120px;height:120px;
+  border:2px solid var(--red);border-radius:6px;background:var(--surface);
+  box-shadow:0 0 14px rgba(255,51,85,.55);
+}
+.overlay{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  overflow:auto;padding:24px;
+  background:
+    radial-gradient(60% 50% at 20% 10%,rgba(170,0,255,.22),transparent 60%),
+    radial-gradient(50% 60% at 85% 85%,rgba(255,102,0,.25),transparent 60%),
+    radial-gradient(80% 80% at 50% 50%,rgba(26,0,16,.94),rgba(10,0,5,.98));
+  animation:bgdrift 14s ease-in-out infinite alternate;
+}
+@keyframes bgdrift{from{background-position:0 0,0 0,0 0}to{background-position:6% 4%,-5% -6%,0 0}}
+.overlay::-webkit-scrollbar{width:10px}
+.overlay::-webkit-scrollbar-track{background:#160010}
+.overlay::-webkit-scrollbar-thumb{background:var(--red);border-radius:5px;border:2px solid #160010}
+.overlay::-webkit-scrollbar-thumb:hover{background:var(--amber)}
+.overlay{scrollbar-width:thin;scrollbar-color:var(--red) #160010}
+.card{max-width:640px;width:100%;text-align:center;padding:34px 28px;position:relative}
+.card::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.05;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,#fff 3px 4px)}
+h1.title{
+  font-size:clamp(34px,7vw,58px);color:var(--red);letter-spacing:2px;line-height:1.1;
+  text-shadow:0 0 14px var(--red),0 0 44px #ff6600;animation:flicker 3.2s infinite;
+}
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.55}94%{opacity:1}97%{opacity:.7}98%{opacity:1}}
+.sub{color:var(--amber);font-size:15px;margin:14px auto 6px;max-width:520px;line-height:1.55}
+.best{color:var(--cyan);font-size:14px;margin:10px 0 2px;text-shadow:0 0 8px rgba(102,204,255,.6)}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:16px}
+.hint b{color:var(--gold)}
+.diffrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.btn{
+  padding:14px 26px;font-size:17px;font-weight:bold;font-family:inherit;letter-spacing:1px;
+  background:var(--red);color:#14000a;border:none;border-radius:6px;cursor:pointer;
+  box-shadow:0 0 18px rgba(255,51,85,.6);transition:transform .12s,background .12s,box-shadow .12s;
+  text-transform:uppercase;position:relative;overflow:hidden;
+}
+.btn::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;
+  background:repeating-linear-gradient(90deg,#111 0 8px,var(--gold) 8px 16px)}
+.btn:hover{background:var(--amber);box-shadow:0 0 26px rgba(255,170,0,.7);transform:translateY(-2px)}
+.btn:active{transform:scale(.95)}
+.btn small{display:block;font-size:11px;font-weight:normal;letter-spacing:0;margin-top:3px;text-transform:none}
+.btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--amber);box-shadow:0 0 12px rgba(255,170,0,.35)}
+.btn.ghost:hover{background:#3a2000;color:#fff}
+.btn.green{background:var(--green);color:#00220f;box-shadow:0 0 18px rgba(0,255,136,.55)}
+.btn.green:hover{background:#7dffc4}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 4px}
+.stat{border:2px solid var(--violet);border-radius:6px;padding:10px 18px;min-width:110px;
+  box-shadow:0 0 12px rgba(170,0,255,.4);background:rgba(30,0,40,.5)}
+.stat .k{color:var(--muted);font-size:11px;letter-spacing:1px}
+.stat .v{color:var(--gold);font-size:22px;font-weight:bold;margin-top:2px}
+.record{color:var(--green);font-weight:bold;font-size:15px;margin-top:10px;text-shadow:0 0 10px rgba(0,255,136,.7)}
+.hidden{display:none!important}
+#touch{position:fixed;left:14px;bottom:16px;z-index:50;display:none;
+  grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,62px);gap:6px}
+#actBtn{position:fixed;right:16px;bottom:20px;z-index:50;display:none;
+  width:88px;height:88px;border-radius:50%;border:3px solid var(--green);
+  background:rgba(0,255,136,.16);color:var(--green);font-weight:bold;font-size:15px;
+  font-family:inherit;box-shadow:0 0 18px rgba(0,255,136,.5);letter-spacing:1px}
+.mbtn{border-radius:14px;border:2px solid var(--red);background:rgba(255,51,85,.16);
+  color:var(--gold);font-size:24px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 10px rgba(255,51,85,.35)}
+.mbtn.on{background:rgba(255,170,0,.45)}
+#m-up{grid-column:2;grid-row:1}#m-left{grid-column:1;grid-row:2}
+#m-down{grid-column:2;grid-row:2}#m-right{grid-column:3;grid-row:2}
+@media (pointer:coarse),(max-width:820px){
+  body[data-state="playing"] #touch{display:grid}
+  body[data-state="playing"] #actBtn{display:block}
+  #hud{min-width:158px}#hud .inner{padding:6px 10px 0}#hud h1{font-size:12px}
+  #hud .row{font-size:11.5px}
+  #minimap{width:92px;height:92px;bottom:122px;right:12px}
+  #task{bottom:auto;top:64px;padding:7px 12px;max-width:74vw}
+  #task .name{font-size:13px}#task .phrase{font-size:11px}
+  .iconbtn{width:40px;height:40px;font-size:17px}
+}
 </style>
 </head>
-<body>
-
-<div id="start">
-  <h1>🚕 ТАКСИ В АДУ 🔥</h1>
-  <p>Ты — Витёк, таксист-покойник. Откатай 10 смен, чтобы искупить грехи.</p>
-  <p>Подбирай грешников, вези куда просят, не врежься в лаву.</p>
-  <p style="color:#ff3355;">Бензин — слёзы. Оплата — монетки Харона. Бензобак — твоя душа.</p>
-  <button onclick="startGame()">ПОГНАЛИ, БРАТАН</button>
-</div>
-
-<div id="gameover" class="hidden">
-  <h1 id="goTitle">КОНЕЦ СМЕНЫ</h1>
-  <p id="goText"></p>
-  <p id="goStats"></p>
-  <button onclick="location.reload()">ЕЩЁ СМЕНУ</button>
-</div>
+<body data-state="menu">
 
 <canvas id="game"></canvas>
-<canvas id="minimap" width="180" height="180"></canvas>
+<canvas id="minimap" width="120" height="120"></canvas>
 
-<div id="ui">
-  <h1>🔥 ВИТЁК ТАКСИ 🔥</h1>
-  <div class="row"><span class="label">💰 Монеты:</span><span class="value" id="money">0</span></div>
-  <div class="row"><span class="label">👻 Души:</span><span class="value" id="souls">3</span></div>
-  <div class="row"><span class="label">📦 Заказ:</span><span class="value" id="order">0/10</span></div>
-  <div class="row"><span class="label">⏱ Смена:</span><span class="value" id="time">0:00</span></div>
-  <div class="row"><span class="label">⭐ Репутация:</span><span class="value" id="rep">АДский таксист</span></div>
+<div id="hud" class="panel">
+  <div class="checker"></div>
+  <div class="inner">
+    <h1>🔥 ВИТЁК ТАКСИ</h1>
+    <div class="row"><span class="label">💰 Монеты</span><span class="value" id="hMoney">0</span></div>
+    <div class="row"><span class="label">👻 Души</span><span class="value" id="hSouls">3</span></div>
+    <div class="row"><span class="label">📦 Заказы</span><span class="value" id="hOrders">0/10</span></div>
+    <div class="row"><span class="label">⏱ Смена</span><span class="value" id="hTime">0:00</span></div>
+    <div class="row"><span class="label">🚀 км/ч</span><span class="value" id="hSpeed">0</span></div>
+    <div class="row"><span class="label">⭐ Ранг</span><span class="value" id="hRep">Новичок</span></div>
+  </div>
 </div>
 
-<div id="controls">
-  <b>WASD / Стрелки</b> — руль<br>
-  <b>SPACE</b> — ручник (занос)<br>
-  <b>E</b> — взять / высадить<br>
-  <b>R</b> — радио (переключить)<br>
-  <b>H</b> — гудок
+<div id="topbar">
+  <button class="iconbtn" id="btnMute" type="button" aria-label="Звук" title="Звук (M)">🔊</button>
+  <button class="iconbtn" id="btnPause" type="button" aria-label="Пауза" title="Пауза (P)">⏸</button>
+  <button class="iconbtn" id="btnRestart" type="button" aria-label="Заново" title="Заново">↻</button>
 </div>
 
-<div id="task">
-  <div class="name" id="taskName">Ищем клиента...</div>
-  <div class="phrase" id="taskPhrase">Нажми R чтобы включить радио</div>
+<div id="task" class="panel">
+  <div class="name" id="taskName">Ищем клиента…</div>
+  <div class="phrase" id="taskPhrase">Подъезжай к жёлтой фигуре и жми E</div>
+</div>
+
+<div id="touch">
+  <div class="mbtn" id="m-up">▲</div>
+  <div class="mbtn" id="m-left">◀</div>
+  <div class="mbtn" id="m-down">▼</div>
+  <div class="mbtn" id="m-right">▶</div>
+</div>
+<button id="actBtn" type="button">E</button>
+
+<div class="overlay" id="ovStart">
+  <div class="card panel">
+    <div class="checker" style="position:absolute;top:0;left:0;right:0"></div>
+    <h1 class="title">🚕 ТАКСИ В АДУ 🔥</h1>
+    <p class="sub">Ты — Витёк, таксист-покойник. Откатай <b style="color:var(--gold)">10 заказов</b> по неоновому Аду, не сгори в лаве — и попадёшь в Чистилище с Wi-Fi.</p>
+    <p class="best" id="bestLine">Рекорда пока нет</p>
+    <div class="diffrow">
+      <button class="btn green" type="button" data-diff="easy">Лёгкий<small>5 душ · мало трафика</small></button>
+      <button class="btn" type="button" data-diff="normal">Адский<small>3 души · как надо</small></button>
+      <button class="btn ghost" type="button" data-diff="hard">Хардкор<small>2 души · пробки из Церберов</small></button>
+    </div>
+    <p class="hint">
+      <b>WASD / стрелки</b> — руль · <b>SPACE</b> — ручник (дрифт) · <b>E</b> — взять/высадить<br>
+      <b>R</b> — радио · <b>H</b> — гудок · <b>P</b> — пауза · <b>M</b> — звук<br>
+      Работает на <b>любой раскладке</b> — русская не помешает. На телефоне — экранные кнопки.
+    </p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ovPause">
+  <div class="card panel">
+    <h1 class="title" style="font-size:44px">⏸ ПАУЗА</h1>
+    <p class="sub">Ад подождёт. Котлы не остынут.</p>
+    <div class="diffrow">
+      <button class="btn green" type="button" id="pResume">Продолжить</button>
+      <button class="btn" type="button" id="pRestart">Заново</button>
+      <button class="btn ghost" type="button" id="pMenu">В меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ovEnd">
+  <div class="card panel">
+    <div class="checker" style="position:absolute;top:0;left:0;right:0"></div>
+    <h1 class="title" id="endTitle">💀 КОНЕЦ СМЕНЫ</h1>
+    <p class="sub" id="endText"></p>
+    <div class="stats">
+      <div class="stat"><div class="k">ВРЕМЯ</div><div class="v" id="eTime">0:00</div></div>
+      <div class="stat"><div class="k">МОНЕТЫ</div><div class="v" id="eMoney">0</div></div>
+      <div class="stat"><div class="k">ЗАКАЗЫ</div><div class="v" id="eOrders">0/10</div></div>
+    </div>
+    <p class="record hidden" id="eRecord">🏆 НОВЫЙ РЕКОРД!</p>
+    <div class="diffrow">
+      <button class="btn green" type="button" id="eRestart">Ещё смену</button>
+      <button class="btn ghost" type="button" id="eMenu">В меню</button>
+      <button class="btn hidden" type="button" id="eShare">Поделиться</button>
+    </div>
+  </div>
 </div>
 
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const mini = document.getElementById('minimap');
-const mctx = mini.getContext('2d');
+'use strict';
+(function(){
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
 
-let W, H;
-function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
+/* ---------- canvas ---------- */
+const cv=$('game'),ctx=cv.getContext('2d');
+const mini=$('minimap'),mctx=mini.getContext('2d');
+let W=0,H=0,dpr=1;
+function resize(){
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  cv.style.width=W+'px';cv.style.height=H+'px';
 }
-resize();
-window.addEventListener('resize', resize);
+resize();window.addEventListener('resize',resize);
 
-const WORLD = 4000;
-const roads = [];
-for (let i = 0; i < 10; i++) {
-  roads.push({ x: 0, y: i*400+200, w: WORLD, h: 80, dir: 'h' });
-  roads.push({ x: i*400+200, y: 0, w: 80, h: WORLD, dir: 'v' });
+/* ---------- world ---------- */
+const WORLD=4000,roads=[],lava=[],buildings=[];
+for(let i=0;i<10;i++){
+  roads.push({x:0,y:i*400+200,w:WORLD,h:80,dir:'h'});
+  roads.push({x:i*400+200,y:0,w:80,h:WORLD,dir:'v'});
 }
-const lava = [];
-for (let i = 0; i < 25; i++) {
-  lava.push({
-    x: Math.random()*WORLD,
-    y: Math.random()*WORLD,
-    r: 60 + Math.random()*100,
-    phase: Math.random()*Math.PI*2
-  });
+for(let i=0;i<26;i++)lava.push({x:rand(100,WORLD-100),y:rand(100,WORLD-100),r:rand(60,150),ph:rand(0,7)});
+const BCOL=['#3a0015','#2a0020','#450025','#1a0030'];
+const NEON=['#ff3355','#ffaa00','#ff6600','#aa00ff','#00ffff'];
+for(let i=0;i<70;i++){
+  const x=rand(60,WORLD-60),y=rand(60,WORLD-60);
+  let bad=false;
+  for(const r of roads)if(x>r.x-60&&x<r.x+r.w+60&&y>r.y-60&&y<r.y+r.h+60){bad=true;break;}
+  if(bad)continue;
+  const w=rand(80,200),h=rand(80,200),cols=Math.floor(w/22),rows=Math.floor(h/22),lit=[];
+  for(let k=0;k<cols*rows;k++)lit.push(Math.random()<.45);
+  buildings.push({x,y,w,h,cols,rows,lit,ph:rand(0,7),color:pick(BCOL),neon:pick(NEON)});
 }
-const buildings = [];
-for (let i = 0; i < 60; i++) {
-  const x = Math.random()*WORLD;
-  const y = Math.random()*WORLD;
-  let onRoad = false;
-  for (const r of roads) {
-    if (x > r.x-40 && x < r.x+r.w+40 && y > r.y-40 && y < r.y+r.h+40) { onRoad = true; break; }
-  }
-  if (!onRoad) {
-    buildings.push({
-      x, y,
-      w: 80 + Math.random()*120,
-      h: 80 + Math.random()*120,
-      color: ['#3a0015','#2a0020','#450025','#1a0030'][Math.floor(Math.random()*4)],
-      windows: Math.floor(Math.random()*8)+2,
-      neon: ['#ff3355','#ffaa00','#ff6600','#aa00ff'][Math.floor(Math.random()*4)]
-    });
-  }
-}
+function isOnRoad(x,y){for(const r of roads)if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)return true;return false;}
+function roadPoint(){const r=pick(roads);return{x:r.x+rand(20,r.w-20),y:r.y+rand(20,r.h-20)};}
 
-const car = {
-  x: 2000, y: 2000,
-  angle: 0,
-  speed: 0,
-  vx: 0, vy: 0,
-  w: 44, h: 22,
-  maxSpeed: 5,
-  accel: 0.12,
-  turn: 0.045,
-  handbrake: false,
-  passenger: null,
-  target: null,
-  headlight: true
+/* ---------- state ---------- */
+const DIFF={
+  easy:{souls:5,traffic:6,tspeed:[70,110],cool:2.0,fare:60},
+  normal:{souls:3,traffic:11,tspeed:[90,140],cool:1.5,fare:50},
+  hard:{souls:2,traffic:17,tspeed:[120,180],cool:1.2,fare:45}
 };
-
-const keys = {};
-window.addEventListener('keydown', e => {
-  keys[e.key.toLowerCase()] = true;
-  if (e.key.toLowerCase() === 'e') tryInteract();
-  if (e.key.toLowerCase() === 'r') nextRadio();
-  if (e.key.toLowerCase() === 'h') honk();
-});
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
-const particles = [];
-function spawnParticle(x, y, type) {
-  particles.push({
-    x, y,
-    vx: (Math.random()-0.5)*2,
-    vy: (Math.random()-0.5)*2 - (type==='fire'?1:0),
-    life: 1,
-    decay: 0.02 + Math.random()*0.02,
-    size: 2 + Math.random()*3,
-    type
-  });
-}
-
-const NAMES = [
-  { name: 'Черт Вася', phrase: 'На работу, а то котлы стынут!', color: '#ff3355' },
-  { name: 'Грешник Петя', phrase: 'В бар, где я душу оставил...', color: '#aa00ff' },
-  { name: 'Свекровь Зина', phrase: 'К дочке, и побыстрее, нахал!', color: '#ff66aa' },
-  { name: 'Иуда Искариот', phrase: 'На выход. Но не спрашивай куда.', color: '#ffdd00' },
-  { name: 'Бывший начальник', phrase: 'В офис! Там меня ждут с вилами!', color: '#ffaa00' },
-  { name: 'Бабка-гадалка', phrase: 'Вижу... вижу... пробку впереди...', color: '#66ffaa' },
-  { name: 'Рокер-металлист', phrase: 'На кладбище, братан. Живьём.', color: '#ffffff' },
-  { name: 'Кот Баюн', phrase: 'Мяу. В центр. И без разговоров.', color: '#ff9900' },
-  { name: 'Депутат Адов', phrase: 'Мигалку включи, или пожалеешь!', color: '#00ffff' },
-  { name: 'Бухгалтер Люцифера', phrase: 'В налоговую. Сводку сдать.', color: '#ff00ff' }
+let difficulty='normal',state='menu';
+const car={x:2000,y:2000,angle:0,speed:0,vx:0,vy:0,w:44,h:22,max:5.2,acc:.13,turn:.05,passenger:null,target:null,fare:0};
+const input={up:false,down:false,left:false,right:false,brake:false};
+let passengers=[],traffic=[],particles=[],skids=[],floaters=[];
+let money=0,souls=3,orders=0,elapsed=0,invuln=0,bumpCd=0,shake=0,radioIdx=0,muted=false;
+let flashTO=null,best=null;
+const NAMES=[
+  {name:'Черт Вася',phrase:'На работу, а то котлы стынут!',color:'#ff3355'},
+  {name:'Грешник Петя',phrase:'В бар, где я душу оставил…',color:'#aa00ff'},
+  {name:'Свекровь Зина',phrase:'К дочке, и побыстрее!',color:'#ff66aa'},
+  {name:'Иуда',phrase:'На выход. Но не спрашивай куда.',color:'#ffdd00'},
+  {name:'Бывший начальник',phrase:'В офис! Там меня ждут с вилами!',color:'#ffaa00'},
+  {name:'Бабка-гадалка',phrase:'Вижу… пробку впереди…',color:'#66ffaa'},
+  {name:'Рокер',phrase:'На кладбище, братан. Живьём.',color:'#ffffff'},
+  {name:'Кот Баюн',phrase:'Мяу. В центр. И без разговоров.',color:'#ff9900'},
+  {name:'Депутат Адов',phrase:'Мигалку включи, или пожалеешь!',color:'#00ffff'},
+  {name:'Бухгалтер Люцифера',phrase:'В налоговую. Сводку сдать.',color:'#ff00ff'}
 ];
+const STATIONS=['Шансон Ад FM 🔥','Ретро ФМ 666 💀','Владимирское радио 🎺','Панк Чистилище 🎸','Цой жив 🖤'];
+const REPS=['Новичок','АДский таксист','Повелитель пробок','Демон руля','Легенда Ада'];
+const TCOL=['#aa00ff','#00ffff','#ff6600','#66ffaa','#ff66aa','#ffffff'];
 
-let passengers = [];
-let money = 0;
-let souls = 3;
-let orders = 0;
-let startTime = Date.now();
-let gameTime = 0;
-let state = 'menu';
+/* ---------- VK bridge ---------- */
+const bridge=window.vkBridge||null;let vkReady=false;
+function taptic(kind){if(vkReady&&bridge){try{bridge.send(kind==='ok'?'VKWebAppTapticNotificationOccurred':'VKWebAppTapticImpactOccurred',kind==='ok'?{type:'success'}:kind==='bad'?{type:'error'}:{style:'light'}).catch(()=>{});}catch(e){}}}
+function vkSave(){if(vkReady&&bridge&&best){try{bridge.send('VKWebAppStorageSet',{key:'taxiHellBest',value:JSON.stringify(best)}).catch(()=>{});}catch(e){}}}
+function vkLoad(){if(!bridge)return;bridge.send('VKWebAppStorageGet',{keys:['taxiHellBest']}).then(r=>{
+  const k=r&&r.keys&&r.keys[0];if(k&&k.value){try{const b=JSON.parse(k.value);if(b&&typeof b.time==='number'){best=b;showBest();}}catch(e){}}
+}).catch(()=>{});}
+function showAd(){if(vkReady&&bridge){try{bridge.send('VKWebAppShowNativeAds',{ad_format:'interstitial'}).catch(()=>{});}catch(e){}}}
+if(bridge){bridge.send('VKWebAppInit').then(()=>{
+  vkReady=true;
+  try{bridge.send('VKWebAppSetViewSettings',{status_bar_style:'dark',action_bar_color:'#0a0005',navigation_bar_color:'#0a0005'}).catch(()=>{});}catch(e){}
+  vkLoad();
+}).catch(()=>{});}
 
-function spawnPassengers() {
-  while (passengers.length < 5) {
-    const n = NAMES[Math.floor(Math.random()*NAMES.length)];
-    let x, y, tries = 0;
-    do {
-      x = Math.random()*WORLD;
-      y = Math.random()*WORLD;
-      tries++;
-    } while (!isOnRoad(x, y) && tries < 50);
-    if (!isOnRoad(x, y)) continue;
-    passengers.push({
-      x, y,
-      ...n,
-      bobPhase: Math.random()*Math.PI*2
-    });
+/* ---------- persistence ---------- */
+function loadLocal(){try{const s=localStorage.getItem('taxiHellBest');if(s){best=JSON.parse(s);}}catch(e){}}
+function saveLocal(){try{localStorage.setItem('taxiHellBest',JSON.stringify(best));}catch(e){}}
+function showBest(){$('bestLine').textContent=best?('🏆 Рекорд: '+fmt(best.time)+' · '+best.money+' 💰'):'Рекорда пока нет';}
+function fmt(s){s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+
+/* ---------- audio ---------- */
+let AC=null,master=null,engOsc=null,engGain=null,engFil=null,musicTimer=null,nextStep=0,stepIdx=0;
+function initAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  master=AC.createGain();master.gain.value=muted?0:.55;master.connect(AC.destination);
+  engOsc=AC.createOscillator();engOsc.type='sawtooth';engOsc.frequency.value=50;
+  engFil=AC.createBiquadFilter();engFil.type='lowpass';engFil.frequency.value=260;
+  engGain=AC.createGain();engGain.gain.value=0;
+  engOsc.connect(engFil);engFil.connect(engGain);engGain.connect(master);engOsc.start();
+  nextStep=AC.currentTime+.1;
+  musicTimer=setInterval(()=>{
+    if(!AC)return;
+    if(muted||(state!=='playing'&&state!=='menu')){nextStep=AC.currentTime+.05;return;}
+    while(nextStep<AC.currentTime+.3){step(stepIdx,nextStep);nextStep+=.21;stepIdx=(stepIdx+1)%16;}
+  },90);
+}
+function tone(f,t0,d,type,vol){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||'square';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.12,AC.currentTime+t0);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+d);
+  o.connect(g);g.connect(master);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d);}
+function noise(t0,d,vol){if(!AC)return;const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),ch=b.getChannelData(0);
+  for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=vol||.25;
+  s.connect(g);g.connect(master);s.start(AC.currentTime+t0);}
+const BASS=[55,0,55,0,65.41,0,55,0,49,0,49,0,58.27,0,65.41,0];
+const LEAD={0:440,6:523.25,10:392,12:329.63};
+function step(i,t){const b=BASS[i];if(b)tone(b,t-AC.currentTime,.19,'sawtooth',.07);
+  if(LEAD[i])tone(LEAD[i],t-AC.currentTime,.16,'triangle',.05);
+  if(i%2===1)noise(t-AC.currentTime,.03,.015);}
+function sfxPick(){tone(440,0,.09);tone(660,.09,.12);}
+function sfxCoin(){tone(880,0,.08);tone(1174,.08,.08);tone(1568,.16,.16);}
+function sfxHurt(){noise(0,.35,.3);tone(90,0,.3,'sawtooth',.2);}
+function sfxBump(){noise(0,.12,.18);tone(140,0,.1,'square',.12);}
+function sfxHorn(){tone(180,0,.4,'sawtooth',.2);tone(226,0,.4,'sawtooth',.12);}
+function sfxRadio(){tone(330,0,.05);tone(440,.05,.07);}
+function sfxWin(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.14,.3,'square',.12));}
+function sfxLose(){[220,180,140,110].forEach((f,i)=>tone(f,i*.16,.3,'sawtooth',.14));}
+function toggleMute(){muted=!muted;$('btnMute').textContent=muted?'🔇':'🔊';
+  if(AC)master.gain.setTargetAtTime(muted?0:.55,AC.currentTime,.05);}
+function engineUpdate(){if(!AC||!engGain)return;
+  const sp=Math.abs(car.speed),on=state==='playing'&&!muted;
+  engOsc.frequency.setTargetAtTime(45+sp*22,AC.currentTime,.08);
+  engGain.gain.setTargetAtTime(on?.04+sp*.012:0,AC.currentTime,.1);}
+
+/* ---------- input (physical codes: layout-independent) ---------- */
+const KEYMAP={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'brake'};
+window.addEventListener('keydown',e=>{
+  const k=KEYMAP[e.code];
+  if(k){input[k]=true;e.preventDefault();}
+  if(e.repeat)return;
+  if(e.code==='KeyE'||e.code==='Enter')action();
+  else if(e.code==='KeyR')radio();
+  else if(e.code==='KeyH')horn();
+  else if(e.code==='KeyM')toggleMute();
+  else if(e.code==='KeyP'||e.code==='Escape')togglePause();
+});
+window.addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k){input[k]=false;e.preventDefault();}});
+function bindHold(id,key){const el=$(id);
+  const on=e=>{e.preventDefault();input[key]=true;el.classList.add('on');};
+  const off=e=>{e.preventDefault();input[key]=false;el.classList.remove('on');};
+  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
+  el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);}
+bindHold('m-up','up');bindHold('m-down','down');bindHold('m-left','left');bindHold('m-right','right');
+$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();action();});
+window.addEventListener('contextmenu',e=>{if(e.target.tagName==='CANVAS'||e.target.classList.contains('mbtn'))e.preventDefault();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')togglePause();});
+
+/* ---------- flow ---------- */
+function setState(s){state=s;document.body.dataset.state=s;
+  $('ovStart').classList.toggle('hidden',s!=='menu');
+  $('ovPause').classList.toggle('hidden',s!=='paused');
+  $('ovEnd').classList.toggle('hidden',s!=='over');}
+function spawnPassengers(){
+  let guard=0;
+  while(passengers.length<5&&guard++<300){
+    const p=roadPoint();
+    if(dist(p.x,p.y,car.x,car.y)<260)continue;
+    const n=pick(NAMES);
+    passengers.push({x:p.x,y:p.y,name:n.name,phrase:n.phrase,color:n.color,bob:rand(0,7)});
   }
 }
-
-function isOnRoad(x, y) {
-  for (const r of roads) {
-    if (x > r.x && x < r.x+r.w && y > r.y && y < r.y+r.h) return true;
+function spawnTraffic(){
+  const d=DIFF[difficulty];traffic=[];
+  for(let i=0;i<d.traffic;i++){
+    const r=pick(roads),dir=Math.random()<.5?1:-1,lane=18*dir;
+    const t={road:r,dir,speed:rand(d.tspeed[0],d.tspeed[1]),color:pick(TCOL)};
+    if(r.dir==='h'){t.x=rand(0,WORLD);t.y=r.y+r.h/2+lane;t.angle=dir>0?0:Math.PI;}
+    else{t.y=rand(0,WORLD);t.x=r.x+r.w/2+lane;t.angle=dir>0?Math.PI/2:-Math.PI/2;}
+    traffic.push(t);
   }
-  return false;
 }
-
-function getRandomRoadPoint() {
-  const r = roads[Math.floor(Math.random()*roads.length)];
-  return {
-    x: r.x + Math.random()*r.w,
-    y: r.y + Math.random()*r.h
-  };
+function reset(){
+  const d=DIFF[difficulty];
+  car.x=2000;car.y=2000;car.angle=0;car.speed=0;car.vx=0;car.vy=0;car.passenger=null;car.target=null;car.fare=0;
+  money=0;souls=d.souls;orders=0;elapsed=0;invuln=0;bumpCd=0;shake=0;
+  passengers=[];particles=[];skids=[];floaters=[];
+  if(flashTO){clearTimeout(flashTO);flashTO=null;}
+  spawnPassengers();spawnTraffic();updateTask();hud(true);setState('playing');
 }
-
-function tryInteract() {
-  if (state !== 'playing') return;
-  
-  if (!car.passenger) {
-    // Подобрать пассажира
-    for (let i = 0; i < passengers.length; i++) {
-      const p = passengers[i];
-      const d = Math.hypot(p.x - car.x, p.y - car.y);
-      if (d < 100) { // УВЕЛИЧЕНО ДО 100
-        car.passenger = p;
-        car.target = getRandomRoadPoint();
-        while (Math.hypot(car.target.x - car.x, car.target.y - car.y) < 600) {
-          car.target = getRandomRoadPoint();
-        }
-        passengers.splice(i, 1);
-        updateTask();
-        beep(440, 0.1);
-        beep(660, 0.1, 0.1);
-        return;
+function startGame(d){difficulty=d;initAudio();reset();}
+function togglePause(){if(state==='playing')setState('paused');else if(state==='paused')setState('playing');}
+function toMenu(){setState('menu');showBest();}
+function restart(){if(state==='over'&&souls<=0)showAd();initAudio();reset();}
+function action(){
+  if(state!=='playing')return;
+  if(!car.passenger){
+    for(let i=0;i<passengers.length;i++){
+      const p=passengers[i];
+      if(dist(p.x,p.y,car.x,car.y)<95){
+        car.passenger=p;passengers.splice(i,1);
+        let t=roadPoint(),g=0;
+        while((dist(t.x,t.y,car.x,car.y)<700||dist(t.x,t.y,car.x,car.y)>2400)&&g++<80)t=roadPoint();
+        car.target=t;
+        car.fare=DIFF[difficulty].fare+orders*8+Math.floor(dist(t.x,t.y,car.x,car.y)/120);
+        sfxPick();taptic('light');updateTask();hud(true);return;
       }
     }
-    flashMsg('Подъезжай ближе к пассажиру!');
-  } else {
-    // ВЫСАДИТЬ ПАССАЖИРА
-    if (!car.target) {
-      flashMsg('Ошибка: нет точки высадки!');
-      return;
-    }
-    
-    const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
-    
-    // ОТЛАДКА: показываем расстояние
-    console.log('Расстояние до точки:', d);
-    
-    if (d < 150) { // УВЕЛИЧЕНО ДО 150
-      const earned = 50 + Math.floor(Math.random()*100);
-      money += earned;
-      orders++;
-      flashMsg(`+${earned} монет Харона!`);
-      car.passenger = null;
-      car.target = null;
-      updateTask();
-      spawnPassengers();
-      beep(880, 0.15);
-      if (orders >= 10) winGame();
-    } else {
-      flashMsg(`Далеко от точки! Ещё ${Math.floor(d)}м`);
-      beep(200, 0.2);
-    }
+    flash('Подъезжай ближе к жёлтой фигуре!');return;
   }
+  const d=dist(car.target.x,car.target.y,car.x,car.y);
+  if(d<140){
+    money+=car.fare;orders++;
+    floaters.push({x:car.x,y:car.y-40,text:'+'+car.fare+' 💰',color:'#ffdd00',life:1.5});
+    for(let i=0;i<14;i++)particles.push({x:car.x,y:car.y,vx:rand(-3,3),vy:rand(-4,1),life:1,dec:.03,size:rand(2,4),type:'coin'});
+    car.passenger=null;car.target=null;
+    sfxCoin();taptic('light');spawnPassengers();updateTask();hud(true);
+    if(orders>=10)win();
+  }else flash('Далеко от высадки! Ещё '+Math.round(d)+' м');
+}
+function damage(){
+  souls--;invuln=DIFF[difficulty].cool;shake=14;
+  car.x-=car.vx*4;car.y-=car.vy*4;car.speed*=-.3;
+  floaters.push({x:car.x,y:car.y-40,text:'−1 ДУША',color:'#ff3355',life:1.5});
+  sfxHurt();taptic('bad');hud(true);
+  if(souls<=0)lose();
+}
+function win(){
+  sfxWin();taptic('ok');
+  let rec=false;
+  if(!best||elapsed<best.time){best={time:elapsed,money};rec=true;saveLocal();vkSave();}
+  $('endTitle').textContent='👼 В РАЙ!';
+  $('endText').textContent='Грехи искуплены. Добро пожаловать в Чистилище с Wi-Fi!';
+  fillEnd(rec);setState('over');
+}
+function lose(){
+  sfxLose();taptic('bad');
+  $('endTitle').textContent='💀 КОНЕЦ СМЕНЫ';
+  $('endText').textContent='Душа сгорела в лаве. Добро пожаловать домой, Витёк.';
+  fillEnd(false);setState('over');
+}
+function fillEnd(rec){
+  $('eTime').textContent=fmt(elapsed);$('eMoney').textContent=money;$('eOrders').textContent=orders+'/10';
+  $('eRecord').classList.toggle('hidden',!rec);
+  $('eShare').classList.toggle('hidden',!vkReady);
+}
+function radio(){if(state!=='playing')return;radioIdx=(radioIdx+1)%STATIONS.length;flash('📻 '+STATIONS[radioIdx]);sfxRadio();}
+function horn(){if(state!=='playing')return;sfxHorn();shake=Math.max(shake,2);}
+function flash(msg){
+  const el=$('taskPhrase');el.textContent=msg;el.style.color='#ffdd00';
+  if(flashTO)clearTimeout(flashTO);
+  flashTO=setTimeout(()=>{el.style.color='';flashTO=null;updateTask();},1600);
+}
+function updateTask(){
+  if(car.passenger){$('taskName').textContent='Везём: '+car.passenger.name;
+    $('taskPhrase').textContent='«'+car.passenger.phrase+'» → к зелёному маркеру';}
+  else{$('taskName').textContent='Ищем клиента…';
+    $('taskPhrase').textContent='Подъезжай к жёлтой фигуре и жми E';}
 }
 
-function flashMsg(text) {
-  const t = document.getElementById('taskPhrase');
-  t.textContent = text;
-  t.style.color = '#ffdd00';
-  setTimeout(() => { t.style.color = ''; updateTask(); }, 1500);
+/* ---------- HUD ---------- */
+const cache={};
+function set(id,v){if(cache[id]!==v){cache[id]=v;$(id).textContent=v;}}
+function hud(force){
+  set('hMoney',money);set('hSouls',souls);set('hOrders',orders+'/10');
+  set('hTime',fmt(elapsed));set('hSpeed',Math.round(Math.abs(car.speed)*12));
+  set('hRep',REPS[Math.min(orders>>1,4)]);
+  const ab=$('actBtn');
+  let label='E';
+  if(car.passenger&&car.target&&dist(car.target.x,car.target.y,car.x,car.y)<200)label='ВЫСАДИТЬ';
+  else if(!car.passenger){for(const p of passengers)if(dist(p.x,p.y,car.x,car.y)<150){label='ВЗЯТЬ';break;}}
+  if(ab.textContent!==label)ab.textContent=label;
 }
 
-function updateTask() {
-  const nameEl = document.getElementById('taskName');
-  const phraseEl = document.getElementById('taskPhrase');
-  if (car.passenger) {
-    nameEl.textContent = `Везём: ${car.passenger.name}`;
-    phraseEl.textContent = `"${car.passenger.phrase}" → вези к ЗЕЛЁНОМУ маркеру`;
-  } else {
-    nameEl.textContent = 'Ищем клиента...';
-    phraseEl.textContent = 'Подъезжай к ЖЁЛТОЙ фигуре и жми E';
+/* ---------- update ---------- */
+function update(dt){
+  const f=dt*60;
+  elapsed+=dt;invuln=Math.max(0,invuln-dt);bumpCd=Math.max(0,bumpCd-dt);
+  shake=Math.max(0,shake-40*dt);
+  if(input.up)car.speed+=car.acc*f;else if(input.down)car.speed-=car.acc*.7*f;else car.speed*=Math.pow(.97,f);
+  car.speed=clamp(car.speed,-car.max*.5,car.max);
+  const tr=car.turn*(car.speed/car.max)*f;
+  if(input.left)car.angle-=tr;if(input.right)car.angle+=tr;
+  const tx=Math.cos(car.angle)*car.speed,ty=Math.sin(car.angle)*car.speed;
+  const g=Math.min(1,(input.brake?.10:.22)*f);
+  car.vx+=(tx-car.vx)*g;car.vy+=(ty-car.vy)*g;
+  car.x=clamp(car.x+car.vx*f,20,WORLD-20);car.y=clamp(car.y+car.vy*f,20,WORLD-20);
+  if(input.brake&&Math.abs(car.speed)>2){
+    skids.push({x:car.x,y:car.y,a:car.angle,life:1});
+    if(skids.length>220)skids.shift();
   }
+  for(let i=skids.length-1;i>=0;i--){skids[i].life-=dt*.4;if(skids[i].life<=0)skids.splice(i,1);}
+  for(const b of buildings){
+    if(car.x>b.x-b.w/2-15&&car.x<b.x+b.w/2+15&&car.y>b.y-b.h/2-10&&car.y<b.y+b.h/2+10){
+      const dx=car.x-b.x,dy=car.y-b.y;
+      if(Math.abs(dx)/b.w>Math.abs(dy)/b.h){car.x=b.x+Math.sign(dx||1)*(b.w/2+16);car.vx*=-.3;}
+      else{car.y=b.y+Math.sign(dy||1)*(b.h/2+11);car.vy*=-.3;}
+      if(Math.abs(car.speed)>2&&bumpCd<=0){sfxBump();shake=Math.max(shake,5);bumpCd=.4;}
+      car.speed*=.5;
+    }
+  }
+  for(const t of traffic){
+    if(t.road.dir==='h'){t.x+=t.dir*t.speed*dt;if(t.x<0)t.x+=WORLD;if(t.x>WORLD)t.x-=WORLD;}
+    else{t.y+=t.dir*t.speed*dt;if(t.y<0)t.y+=WORLD;if(t.y>WORLD)t.y-=WORLD;}
+    if(bumpCd<=0&&dist(t.x,t.y,car.x,car.y)<36){
+      const dx=car.x-t.x,dy=car.y-t.y,l=Math.hypot(dx,dy)||1;
+      car.x+=dx/l*14;car.y+=dy/l*14;car.speed*=.4;car.vx*=.4;car.vy*=.4;
+      shake=Math.max(shake,8);bumpCd=.5;sfxBump();taptic('light');
+    }
+  }
+  for(const l of lava){
+    if(dist(l.x,l.y,car.x,car.y)<l.r-12&&invuln<=0)damage();
+    if(Math.random()<.25&&Math.abs(l.x-car.x)<W&&Math.abs(l.y-car.y)<H)
+      particles.push({x:l.x+rand(-l.r,l.r)*.7,y:l.y+rand(-l.r,l.r)*.7,vx:rand(-.5,.5),vy:rand(-2,-.6),life:1,dec:.02,size:rand(2,4),type:'fire'});
+  }
+  if(Math.abs(car.speed)>.5&&Math.random()<.5)
+    particles.push({x:car.x-Math.cos(car.angle)*24,y:car.y-Math.sin(car.angle)*24,vx:rand(-.6,.6),vy:rand(-.6,.6),life:1,dec:.03,size:rand(2,4),type:'smoke'});
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];
+    p.x+=p.vx*f;p.y+=p.vy*f;p.life-=p.dec*f;
+    if(p.type==='fire'||p.type==='coin')p.vy-=.04*f;
+    if(p.life<=0)particles.splice(i,1);}
+  if(particles.length>320)particles.splice(0,particles.length-320);
+  for(let i=floaters.length-1;i>=0;i--){const fl=floaters[i];fl.y-=34*dt;fl.life-=dt;if(fl.life<=0)floaters.splice(i,1);}
+  engineUpdate();hud();
 }
 
-let audioCtx;
-function initAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-}
-function beep(freq, dur, delay=0) {
-  initAudio();
-  const t = audioCtx.currentTime + delay;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.frequency.value = freq;
-  osc.type = 'square';
-  gain.gain.setValueAtTime(0.1, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t+dur);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(t); osc.stop(t+dur);
-}
-function honk() {
-  initAudio();
-  const t = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.frequency.value = 180;
-  osc.type = 'sawtooth';
-  gain.gain.setValueAtTime(0.2, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t+0.5);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(t); osc.stop(t+0.5);
-}
-
-const STATIONS = ['Шансон Ад FM 🔥', 'Ретро ФМ 666 💀', 'Владимирское радио 🎺', 'Панк Чистилище 🎸', 'Цой жив 🖤'];
-let radioIdx = 0;
-function nextRadio() {
-  radioIdx = (radioIdx+1) % STATIONS.length;
-  flashMsg('📻 ' + STATIONS[radioIdx]);
-  beep(330, 0.05);
-  beep(440, 0.05, 0.05);
-}
-
-function updateCar() {
-  const up = keys['w'] || keys['arrowup'];
-  const down = keys['s'] || keys['arrowdown'];
-  const left = keys['a'] || keys['arrowleft'];
-  const right = keys['d'] || keys['arrowright'];
-  car.handbrake = keys[' '];
-
-  if (up) car.speed += car.accel;
-  else if (down) car.speed -= car.accel * 0.7;
-  else car.speed *= 0.97;
-
-  car.speed = Math.max(-car.maxSpeed*0.5, Math.min(car.maxSpeed, car.speed));
-
-  const turnAmount = car.turn * (car.speed / car.maxSpeed);
-  if (left) car.angle -= turnAmount;
-  if (right) car.angle += turnAmount;
-
-  const tx = Math.cos(car.angle) * car.speed;
-  const ty = Math.sin(car.angle) * car.speed;
-
-  const grip = car.handbrake ? 0.85 : 0.95;
-  car.vx = car.vx * (1-grip) + tx * grip;
-  car.vy = car.vy * (1-grip) + ty * grip;
-
-  car.x += car.vx;
-  car.y += car.vy;
-
-  car.x = Math.max(20, Math.min(WORLD-20, car.x));
-  car.y = Math.max(20, Math.min(WORLD-20, car.y));
-
-  for (const l of lava) {
-    const d = Math.hypot(l.x - car.x, l.y - car.y);
-    if (d < l.r - 10) {
-      if (Math.random() < 0.02) {
-        souls--;
-        flashMsg('🔥 ЛАВА! Душа повреждена!');
-        beep(100, 0.3);
-        car.x -= car.vx * 5;
-        car.y -= car.vy * 5;
-        car.speed *= -0.3;
-        if (souls <= 0) gameOver('Душа сгорела в лаве. Добро пожаловать домой.');
-      }
-    }
-    if (Math.random() < 0.3) {
-      spawnParticle(
-        l.x + (Math.random()-0.5)*l.r,
-        l.y + (Math.random()-0.5)*l.r,
-        'fire'
-      );
-    }
+/* ---------- render ---------- */
+function inView(x,y,pad,cx,cy){return x>cx-pad&&x<cx+W+pad&&y>cy-pad&&y<cy+H+pad;}
+function render(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#1a0010';ctx.fillRect(0,0,W,H);
+  const sx=(Math.random()*2-1)*shake,sy=(Math.random()*2-1)*shake;
+  const cx=car.x-W/2+sx,cy=car.y-H/2+sy;
+  ctx.save();ctx.translate(-cx,-cy);
+  const glow=ctx.createRadialGradient(car.x,car.y,80,car.x,car.y,760);
+  glow.addColorStop(0,'rgba(90,0,35,.35)');glow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=glow;ctx.fillRect(cx,cy,W,H);
+  for(const r of roads){
+    if(r.x>cx+W||r.x+r.w<cx||r.y>cy+H||r.y+r.h<cy)continue;
+    ctx.fillStyle='#2a1520';ctx.fillRect(r.x,r.y,r.w,r.h);
+    ctx.fillStyle='#550022';
+    if(r.dir==='h'){ctx.fillRect(r.x,r.y,r.w,4);ctx.fillRect(r.x,r.y+r.h-4,r.w,4);}
+    else{ctx.fillRect(r.x,r.y,4,r.h);ctx.fillRect(r.x+r.w-4,r.y,4,r.h);}
+    ctx.fillStyle='#ffaa00';
+    if(r.dir==='h'){const a=Math.floor(Math.max(r.x,cx)/40)*40,b=Math.min(r.x+r.w,cx+W);
+      for(let x=a;x<b;x+=40)ctx.fillRect(x,r.y+r.h/2-2,20,4);}
+    else{const a=Math.floor(Math.max(r.y,cy)/40)*40,b=Math.min(r.y+r.h,cy+H);
+      for(let y=a;y<b;y+=40)ctx.fillRect(r.x+r.w/2-2,y,4,20);}
   }
-
-  if (Math.abs(car.speed) > 0.5 && Math.random() < 0.5) {
-    const bx = car.x - Math.cos(car.angle)*22;
-    const by = car.y - Math.sin(car.angle)*22;
-    spawnParticle(bx, by, 'smoke');
-  }
-
-  for (const b of buildings) {
-    if (car.x > b.x - b.w/2 - 15 && car.x < b.x + b.w/2 + 15 &&
-        car.y > b.y - b.h/2 - 10 && car.y < b.y + b.h/2 + 10) {
-      const dx = car.x - b.x;
-      const dy = car.y - b.y;
-      if (Math.abs(dx)/b.w > Math.abs(dy)/b.h) {
-        car.x = b.x + Math.sign(dx)*(b.w/2 + 16);
-        car.vx *= -0.3;
-      } else {
-        car.y = b.y + Math.sign(dy)*(b.h/2 + 11);
-        car.vy *= -0.3;
-      }
-      car.speed *= 0.5;
-    }
-  }
-}
-
-function updateParticles() {
-  for (let i = particles.length-1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.life -= p.decay;
-    if (p.type === 'fire') p.vy -= 0.05;
-    if (p.life <= 0) particles.splice(i, 1);
-  }
-}
-
-function drawWorld() {
-  ctx.fillStyle = '#1a0010';
-  ctx.fillRect(0, 0, W, H);
-
-  const cx = car.x - W/2;
-  const cy = car.y - H/2;
-
-  ctx.save();
-  ctx.translate(-cx, -cy);
-
-  const grad = ctx.createRadialGradient(car.x, car.y, 100, car.x, car.y, 800);
-  grad.addColorStop(0, 'rgba(80,0,30,0.3)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(cx, cy, W, H);
-
-  for (const r of roads) {
-    ctx.fillStyle = '#2a1520';
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = '#ffaa00';
-    if (r.dir === 'h') {
-      for (let x = r.x; x < r.x+r.w; x += 40) {
-        ctx.fillRect(x, r.y + r.h/2 - 2, 20, 4);
-      }
-    } else {
-      for (let y = r.y; y < r.y+r.h; y += 40) {
-        ctx.fillRect(r.x + r.w/2 - 2, y, 4, 20);
-      }
-    }
-    ctx.fillStyle = '#550022';
-    if (r.dir === 'h') {
-      ctx.fillRect(r.x, r.y, r.w, 4);
-      ctx.fillRect(r.x, r.y+r.h-4, r.w, 4);
-    } else {
-      ctx.fillRect(r.x, r.y, 4, r.h);
-      ctx.fillRect(r.x+r.w-4, r.y, 4, r.h);
-    }
-  }
-
-  const t = Date.now()/1000;
-  for (const l of lava) {
-    const pulse = Math.sin(t*2 + l.phase)*5;
-    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r+pulse);
-    g.addColorStop(0, '#ffdd00');
-    g.addColorStop(0.4, '#ff6600');
-    g.addColorStop(0.8, '#aa0000');
-    g.addColorStop(1, 'rgba(50,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, l.r+pulse, 0, Math.PI*2);
-    ctx.fill();
-  }
-
-  for (const b of buildings) {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(b.x - b.w/2 + 5, b.y - b.h/2 + 5, b.w, b.h);
-    ctx.fillStyle = b.color;
-    ctx.fillRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h);
-    ctx.fillStyle = b.neon;
-    const cols = Math.floor(b.w / 20);
-    const rows = Math.floor(b.h / 20);
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        if (Math.sin(i*13 + j*7 + b.x) > 0.3) {
-          const flicker = Math.sin(t*3 + i + j) > 0 ? 1 : 0.5;
-          ctx.globalAlpha = flicker;
-          ctx.fillRect(b.x - b.w/2 + 8 + i*20, b.y - b.h/2 + 8 + j*20, 8, 8);
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
-    ctx.shadowColor = b.neon;
-    ctx.shadowBlur = 15;
-    ctx.fillStyle = b.neon;
-    ctx.fillRect(b.x - b.w/2, b.y - b.h/2 - 4, b.w, 4);
-    ctx.shadowBlur = 0;
-  }
-
-  for (const p of particles) {
-    if (p.type === 'fire') {
-      ctx.fillStyle = `rgba(255,${Math.floor(150*p.life)},0,${p.life})`;
-    } else {
-      ctx.fillStyle = `rgba(100,100,100,${p.life*0.5})`;
-    }
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size*p.life, 0, Math.PI*2);
-    ctx.fill();
-  }
-
-  let nearestPassenger = null;
-  let nearestDist = Infinity;
-  if (!car.passenger) {
-    for (const p of passengers) {
-      const d = Math.hypot(p.x - car.x, p.y - car.y);
-      if (d < nearestDist) {
-        nearestDist = d;
-        nearestPassenger = p;
-      }
-    }
-  }
-
-  for (const p of passengers) {
-    p.bobPhase += 0.1;
-    const bob = Math.sin(p.bobPhase)*2;
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y+10, 10, 4, 0, 0, Math.PI*2);
-    ctx.fill();
-    ctx.fillStyle = p.color;
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 10;
-    ctx.fillRect(p.x-6, p.y-10+bob, 12, 14);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y-14+bob, 6, 0, Math.PI*2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 11px Courier New';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.name, p.x, p.y-24+bob);
-    
-    const pulse = (Math.sin(t*4)+1)/2;
-    ctx.strokeStyle = `rgba(255,221,0,${0.5+pulse*0.5})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 35 + pulse*10, 0, Math.PI*2);
-    ctx.stroke();
-    
-    const d = Math.hypot(p.x - car.x, p.y - car.y);
-    if (d < 120 && !car.passenger) {
-      ctx.fillStyle = '#ffdd00';
-      ctx.font = 'bold 18px Courier New';
-      ctx.textAlign = 'center';
-      const bounce = Math.sin(t*6)*3;
-      ctx.fillText('⬇ НАЖМИ E ⬇', p.x, p.y - 45 + bounce);
-    }
-  }
-
-  if (car.target) {
-    const pulse = (Math.sin(t*4)+1)/2;
-    
-    // ЗЕЛЁНЫЙ МАРКЕР ДЛЯ ТОЧКИ ВЫСАДКИ
-    ctx.strokeStyle = `rgba(0,255,136,${0.5+pulse*0.5})`;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(car.target.x, car.target.y, 50 + pulse*15, 0, Math.PI*2);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(0,255,136,0.3)';
-    ctx.beginPath();
-    ctx.arc(car.target.x, car.target.y, 50 + pulse*15, 0, Math.PI*2);
-    ctx.fill();
-    
-    // КРЕСТ В ЦЕНТРЕ
-    ctx.strokeStyle = '#00ff88';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(car.target.x - 20, car.target.y);
-    ctx.lineTo(car.target.x + 20, car.target.y);
-    ctx.moveTo(car.target.x, car.target.y - 20);
-    ctx.lineTo(car.target.x, car.target.y + 20);
-    ctx.stroke();
-    
-    ctx.fillStyle = '#00ff88';
-    ctx.font = 'bold 16px Courier New';
-    ctx.textAlign = 'center';
-    ctx.fillText('🎯 ВЫСАДКА', car.target.x, car.target.y - 60);
-    
-    const d = Math.hypot(car.target.x - car.x, car.target.y - car.y);
-    
-    // ПОДСКАЗКА КОГДА БЛИЗКО
-    if (d < 180) {
-      ctx.fillStyle = '#00ff88';
-      ctx.font = 'bold 20px Courier New';
-      const bounce = Math.sin(t*6)*3;
-      ctx.fillText('⬇ НАЖМИ E ⬇', car.target.x, car.target.y - 85 + bounce);
-      
-      // ПОКАЗЫВАЕМ РАССТОЯНИЕ
-      ctx.fillStyle = '#ffdd00';
-      ctx.font = 'bold 14px Courier New';
-      ctx.fillText(`${Math.floor(d)}м`, car.target.x, car.target.y + 80);
-    }
-  }
-
-  if (nearestPassenger && nearestDist > 200) {
-    const angle = Math.atan2(nearestPassenger.y - car.y, nearestPassenger.x - car.x);
-    const arrowDist = 150;
-    const ax = car.x + Math.cos(angle) * arrowDist;
-    const ay = car.y + Math.sin(angle) * arrowDist;
-    
-    ctx.save();
-    ctx.translate(ax, ay);
-    ctx.rotate(angle);
-    ctx.fillStyle = '#ffdd00';
-    ctx.beginPath();
-    ctx.moveTo(15, 0);
-    ctx.lineTo(-5, -8);
-    ctx.lineTo(-5, 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    
-    ctx.fillStyle = '#ffdd00';
-    ctx.font = 'bold 12px Courier New';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${Math.floor(nearestDist)}m`, ax, ay - 15);
-  }
-
-  drawCar();
-
-  ctx.restore();
-}
-
-function drawCar() {
-  ctx.save();
-  ctx.translate(car.x, car.y);
-  ctx.rotate(car.angle);
-
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(-car.w/2+3, -car.h/2+3, car.w, car.h);
-
-  ctx.fillStyle = '#ffcc00';
-  ctx.fillRect(-car.w/2, -car.h/2, car.w, car.h);
-
-  ctx.fillStyle = '#000';
-  ctx.fillRect(-car.w/2, -3, car.w, 6);
-  ctx.fillStyle = '#ffcc00';
-  ctx.font = 'bold 6px Courier New';
-  ctx.textAlign = 'center';
-  ctx.fillText('ТАКСИ', 0, 2);
-
-  ctx.fillStyle = '#222';
-  ctx.fillRect(-6, -car.h/2+3, 14, car.h-6);
-
-  ctx.fillStyle = '#66ccff';
-  ctx.fillRect(6, -car.h/2+4, 3, car.h-8);
-
-  ctx.fillStyle = '#ffffcc';
-  ctx.shadowColor = '#ffffcc';
-  ctx.shadowBlur = 15;
-  ctx.fillRect(car.w/2-3, -car.h/2+2, 3, 4);
-  ctx.fillRect(car.w/2-3, car.h/2-6, 3, 4);
-  ctx.shadowBlur = 0;
-
-  ctx.fillStyle = '#ff0033';
-  ctx.fillRect(-car.w/2, -car.h/2+2, 2, 4);
-  ctx.fillRect(-car.w/2, car.h/2-6, 2, 4);
-
-  ctx.fillStyle = '#000';
-  ctx.fillRect(-car.w/2+4, -car.h/2-2, 8, 3);
-  ctx.fillRect(-car.w/2+4, car.h/2-1, 8, 3);
-  ctx.fillRect(car.w/2-12, -car.h/2-2, 8, 3);
-  ctx.fillRect(car.w/2-12, car.h/2-1, 8, 3);
-
-  ctx.fillStyle = '#000';
-  for (let i = 0; i < 4; i++) {
-    ctx.fillRect(-car.w/2+2+i*10, -car.h/2, 5, 2);
-    ctx.fillRect(-car.w/2+7+i*10, car.h/2-2, 5, 2);
-  }
-
-  ctx.restore();
-
-  if (car.headlight) {
-    ctx.save();
-    ctx.translate(car.x, car.y);
-    ctx.rotate(car.angle);
-    const g = ctx.createRadialGradient(car.w/2, 0, 5, car.w/2+150, 0, 180);
-    g.addColorStop(0, 'rgba(255,255,200,0.3)');
-    g.addColorStop(1, 'rgba(255,255,200,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(car.w/2, -5);
-    ctx.lineTo(car.w/2+200, -80);
-    ctx.lineTo(car.w/2+200, 80);
-    ctx.lineTo(car.w/2, 5);
-    ctx.closePath();
-    ctx.fill();
+  for(const s of skids){
+    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.a);
+    ctx.strokeStyle='rgba(0,0,0,'+(s.life*.5)+')';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(-16,-9);ctx.lineTo(-6,-9);ctx.moveTo(-16,9);ctx.lineTo(-6,9);ctx.stroke();
     ctx.restore();
   }
-}
-
-function drawMinimap() {
-  mctx.fillStyle = '#1a0010';
-  mctx.fillRect(0, 0, 180, 180);
-  const scale = 180 / WORLD;
-
-  mctx.fillStyle = '#3a1525';
-  for (const r of roads) {
-    mctx.fillRect(r.x*scale, r.y*scale, r.w*scale, r.h*scale);
+  for(const l of lava){
+    if(!inView(l.x,l.y,l.r+60,cx,cy))continue;
+    const pu=Math.sin(t*2+l.ph)*5;
+    const g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r+pu);
+    g.addColorStop(0,'#ffdd00');g.addColorStop(.4,'#ff6600');g.addColorStop(.85,'#aa0000');g.addColorStop(1,'rgba(50,0,0,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(l.x,l.y,l.r+pu,0,7);ctx.fill();
   }
-  mctx.fillStyle = '#ff4400';
-  for (const l of lava) {
-    mctx.beginPath();
-    mctx.arc(l.x*scale, l.y*scale, l.r*scale, 0, Math.PI*2);
-    mctx.fill();
+  for(const b of buildings){
+    if(!inView(b.x,b.y,Math.max(b.w,b.h),cx,cy))continue;
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(b.x-b.w/2+5,b.y-b.h/2+5,b.w,b.h);
+    ctx.fillStyle=b.color;ctx.fillRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);
+    ctx.fillStyle=b.neon;
+    for(let i=0;i<b.cols;i++)for(let j=0;j<b.rows;j++){
+      if(!b.lit[i*b.rows+j])continue;
+      ctx.globalAlpha=Math.sin(t*3+i+j+b.ph)>0?1:.5;
+      ctx.fillRect(b.x-b.w/2+8+i*22,b.y-b.h/2+8+j*22,8,8);
+    }
+    ctx.globalAlpha=.22;ctx.fillRect(b.x-b.w/2-6,b.y-b.h/2-10,b.w+12,12);
+    ctx.globalAlpha=1;ctx.fillRect(b.x-b.w/2,b.y-b.h/2-4,b.w,4);
   }
-  mctx.fillStyle = '#ffdd00';
-  for (const p of passengers) {
-    mctx.fillRect(p.x*scale-2, p.y*scale-2, 4, 4);
+  for(const tr of traffic){
+    if(!inView(tr.x,tr.y,60,cx,cy))continue;
+    ctx.save();ctx.translate(tr.x,tr.y);ctx.rotate(tr.angle);
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(-19,-8,40,20);
+    ctx.fillStyle=tr.color;ctx.fillRect(-20,-10,40,20);
+    ctx.fillStyle='#111';ctx.fillRect(-6,-8,12,16);
+    ctx.fillStyle='#ffffcc';ctx.fillRect(17,-8,3,5);ctx.fillRect(17,3,3,5);
+    ctx.fillStyle='#ff0033';ctx.fillRect(-20,-8,2,5);ctx.fillRect(-20,3,2,5);
+    ctx.restore();
   }
-  if (car.target) {
-    mctx.fillStyle = '#00ff88';
-    mctx.fillRect(car.target.x*scale-4, car.target.y*scale-4, 8, 8);
+  for(const p of particles){
+    if(p.type==='fire')ctx.fillStyle='rgba(255,'+Math.floor(150*p.life)+',0,'+p.life+')';
+    else if(p.type==='coin')ctx.fillStyle='rgba(255,221,0,'+p.life+')';
+    else ctx.fillStyle='rgba(120,120,120,'+(p.life*.45)+')';
+    ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,7);ctx.fill();
   }
-  mctx.fillStyle = '#ff3355';
-  mctx.beginPath();
-  mctx.arc(car.x*scale, car.y*scale, 4, 0, Math.PI*2);
-  mctx.fill();
-  mctx.strokeStyle = '#ff3355';
-  mctx.lineWidth = 1;
-  mctx.strokeRect((car.x-W/2)*scale, (car.y-H/2)*scale, W*scale, H*scale);
-}
-
-function drawUI() {
-  document.getElementById('money').textContent = money;
-  document.getElementById('souls').textContent = souls;
-  document.getElementById('order').textContent = `${orders}/10`;
-  const sec = Math.floor((Date.now()-startTime)/1000);
-  document.getElementById('time').textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
-  const reps = ['Новичок', 'АДский таксист', 'Повелитель пробок', 'Демон руля', 'Легенда Ада'];
-  document.getElementById('rep').textContent = reps[Math.min(Math.floor(orders/2), reps.length-1)];
-}
-
-function loop() {
-  if (state === 'playing') {
-    updateCar();
-    updateParticles();
-    drawWorld();
-    drawMinimap();
-    drawUI();
+  for(const p of passengers){
+    if(!inView(p.x,p.y,80,cx,cy))continue;
+    p.bob+=.1;const bob=Math.sin(p.bob)*2;
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(p.x,p.y+10,10,4,0,0,7);ctx.fill();
+    ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=10;
+    ctx.fillRect(p.x-6,p.y-10+bob,12,14);
+    ctx.beginPath();ctx.arc(p.x,p.y-14+bob,6,0,7);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.font='bold 11px Courier New';ctx.textAlign='center';
+    ctx.fillText(p.name,p.x,p.y-26+bob);
+    const pu=(Math.sin(t*4)+1)/2;
+    ctx.strokeStyle='rgba(255,221,0,'+(.5+pu*.5)+')';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(p.x,p.y,34+pu*9,0,7);ctx.stroke();
+    if(!car.passenger&&dist(p.x,p.y,car.x,car.y)<150){
+      ctx.fillStyle='#ffdd00';ctx.font='bold 17px Courier New';
+      ctx.fillText('⬇ НАЖМИ E ⬇',p.x,p.y-46+Math.sin(t*6)*3);
+    }
   }
-  requestAnimationFrame(loop);
+  if(car.target){
+    const tg=car.target,pu=(Math.sin(t*4)+1)/2;
+    ctx.strokeStyle='rgba(0,255,136,'+(.5+pu*.5)+')';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(tg.x,tg.y,48+pu*14,0,7);ctx.stroke();
+    ctx.fillStyle='rgba(0,255,136,.22)';ctx.beginPath();ctx.arc(tg.x,tg.y,48+pu*14,0,7);ctx.fill();
+    ctx.strokeStyle='#00ff88';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(tg.x-18,tg.y);ctx.lineTo(tg.x+18,tg.y);
+    ctx.moveTo(tg.x,tg.y-18);ctx.lineTo(tg.x,tg.y+18);ctx.stroke();
+    ctx.fillStyle='#00ff88';ctx.font='bold 15px Courier New';ctx.textAlign='center';
+    ctx.fillText('🎯 ВЫСАДКА',tg.x,tg.y-62);
+    const d=dist(tg.x,tg.y,car.x,car.y);
+    if(d<200){
+      ctx.font='bold 19px Courier New';
+      ctx.fillText('⬇ НАЖМИ E ⬇',tg.x,tg.y-86+Math.sin(t*6)*3);
+      ctx.fillStyle='#ffdd00';ctx.font='bold 13px Courier New';
+      ctx.fillText(Math.round(d)+' м',tg.x,tg.y+78);
+    }
+  }
+  /* car */
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+  if(invuln>0)ctx.globalAlpha=Math.sin(t*30)>0?1:.45;
+  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(-car.w/2+3,-car.h/2+3,car.w,car.h);
+  ctx.fillStyle='#ffcc00';ctx.fillRect(-car.w/2,-car.h/2,car.w,car.h);
+  ctx.fillStyle='#000';ctx.fillRect(-car.w/2,-3,car.w,6);
+  ctx.fillStyle='#ffcc00';ctx.font='bold 6px Courier New';ctx.textAlign='center';ctx.fillText('ТАКСИ',0,2);
+  ctx.fillStyle='#222';ctx.fillRect(-6,-car.h/2+3,14,car.h-6);
+  ctx.fillStyle='#66ccff';ctx.fillRect(6,-car.h/2+4,3,car.h-8);
+  ctx.fillStyle='#ffffcc';ctx.shadowColor='#ffffcc';ctx.shadowBlur=14;
+  ctx.fillRect(car.w/2-3,-car.h/2+2,3,4);ctx.fillRect(car.w/2-3,car.h/2-6,3,4);ctx.shadowBlur=0;
+  ctx.fillStyle='#ff0033';ctx.fillRect(-car.w/2,-car.h/2+2,2,4);ctx.fillRect(-car.w/2,car.h/2-6,2,4);
+  ctx.fillStyle='#000';
+  ctx.fillRect(-car.w/2+4,-car.h/2-2,8,3);ctx.fillRect(-car.w/2+4,car.h/2-1,8,3);
+  ctx.fillRect(car.w/2-12,-car.h/2-2,8,3);ctx.fillRect(car.w/2-12,car.h/2-1,8,3);
+  for(let i=0;i<4;i++){ctx.fillRect(-car.w/2+2+i*10,-car.h/2,5,2);ctx.fillRect(-car.w/2+7+i*10,car.h/2-2,5,2);}
+  ctx.restore();
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+  const hg=ctx.createRadialGradient(car.w/2,0,5,car.w/2+150,0,180);
+  hg.addColorStop(0,'rgba(255,255,200,.28)');hg.addColorStop(1,'rgba(255,255,200,0)');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.moveTo(car.w/2,-5);ctx.lineTo(car.w/2+200,-80);
+  ctx.lineTo(car.w/2+200,80);ctx.lineTo(car.w/2,5);ctx.closePath();ctx.fill();ctx.restore();
+  for(const fl of floaters){
+    ctx.globalAlpha=Math.min(1,fl.life);ctx.fillStyle=fl.color;
+    ctx.font='bold 20px Courier New';ctx.textAlign='center';ctx.fillText(fl.text,fl.x,fl.y);
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+  /* edge indicator */
+  let goal=null,gcol='#ffdd00';
+  if(car.passenger&&car.target){goal=car.target;gcol='#00ff88';}
+  else if(!car.passenger&&passengers.length){
+    let bd=1e9;for(const p of passengers){const d=dist(p.x,p.y,car.x,car.y);if(d<bd){bd=d;goal=p;}}
+  }
+  if(goal){
+    const gx=goal.x-cx,gy=goal.y-cy,m=46;
+    if(gx<m||gx>W-m||gy<m||gy>H-m){
+      const px=clamp(gx,m,W-m),py=clamp(gy,m,H-m);
+      const a=Math.atan2(goal.y-car.y,goal.x-car.x);
+      ctx.save();ctx.translate(px,py);ctx.rotate(a);
+      ctx.fillStyle=gcol;ctx.shadowColor=gcol;ctx.shadowBlur=12;
+      ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-11);ctx.lineTo(-8,11);ctx.closePath();ctx.fill();
+      ctx.shadowBlur=0;ctx.restore();
+      ctx.fillStyle=gcol;ctx.font='bold 12px Courier New';ctx.textAlign='center';
+      ctx.fillText(Math.round(dist(goal.x,goal.y,car.x,car.y))+' м',px,py+26);
+    }
+  }
+  drawMini();
+}
+function drawMini(){
+  const S=mini.width;
+  mctx.setTransform(1,0,0,1,0,0);
+  mctx.fillStyle='#1a0010';mctx.fillRect(0,0,S,S);
+  const k=S/WORLD;
+  mctx.fillStyle='#3a1525';for(const r of roads)mctx.fillRect(r.x*k,r.y*k,r.w*k,r.h*k);
+  mctx.fillStyle='#ff4400';for(const l of lava){mctx.beginPath();mctx.arc(l.x*k,l.y*k,Math.max(1.5,l.r*k),0,7);mctx.fill();}
+  mctx.fillStyle='#ffdd00';for(const p of passengers)mctx.fillRect(p.x*k-2,p.y*k-2,4,4);
+  if(car.target){mctx.fillStyle='#00ff88';mctx.fillRect(car.target.x*k-3,car.target.y*k-3,6,6);}
+  mctx.fillStyle='#ff3355';mctx.beginPath();mctx.arc(car.x*k,car.y*k,3.5,0,7);mctx.fill();
+  mctx.strokeStyle='rgba(255,51,85,.7)';mctx.lineWidth=1;
+  mctx.strokeRect((car.x-W/2)*k,(car.y-H/2)*k,W*k,H*k);
 }
 
-function startGame() {
-  document.getElementById('start').classList.add('hidden');
-  state = 'playing';
-  startTime = Date.now();
-  spawnPassengers();
-  updateTask();
-  initAudio();
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(state==='playing')update(dt);else engineUpdate();
+  render(now/1000);
+  requestAnimationFrame(frame);
 }
 
-function gameOver(text) {
-  state = 'over';
-  document.getElementById('goTitle').textContent = '💀 КОНЕЦ СМЕНЫ 💀';
-  document.getElementById('goText').textContent = text;
-  document.getElementById('goStats').textContent = `Заработано: ${money} монет | Заказов: ${orders}/10`;
-  document.getElementById('gameover').classList.remove('hidden');
-}
+/* ---------- wiring ---------- */
+document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>startGame(b.dataset.diff)));
+$('btnMute').addEventListener('click',()=>{initAudio();toggleMute();});
+$('btnPause').addEventListener('click',togglePause);
+$('btnRestart').addEventListener('click',()=>{if(state==='menu')return;restart();});
+$('pResume').addEventListener('click',togglePause);
+$('pRestart').addEventListener('click',restart);
+$('pMenu').addEventListener('click',toMenu);
+$('eRestart').addEventListener('click',restart);
+$('eMenu').addEventListener('click',toMenu);
+$('eShare').addEventListener('click',()=>{if(vkReady&&bridge){try{bridge.send('VKWebAppShare',{link:location.href}).catch(()=>{});}catch(e){}}});
 
-function winGame() {
-  state = 'over';
-  document.getElementById('goTitle').textContent = '👼 В РАЙ! 👼';
-  document.getElementById('goText').textContent = 'Ты искупил грехи! Витёк, добро пожаловать в Чистилище с Wi-Fi!';
-  document.getElementById('goStats').textContent = `Заработано: ${money} монет | Все 10 заказов выполнены!`;
-  document.getElementById('gameover').classList.remove('hidden');
-}
-
-loop();
+loadLocal();showBest();hud(true);setState('menu');
+requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
